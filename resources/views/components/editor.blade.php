@@ -20,10 +20,13 @@
     @endpush
 @endonce
 
-{{-- ── Load Jodit and custom plugin JS once per page ──────────────── --}}
+{{-- ── Load Jodit, custom languages, and plugins once per page ───── --}}
 @once
     @push(config('jodit.assets.scripts_stack', 'after-scripts'))
         <script src="{{ config('jodit.cdn_js') }}"></script>
+        @foreach(array_unique((array) config('jodit.language_scripts', [])) as $languageScript)
+            <script type="module" src="{{ asset($languageScript) }}"></script>
+        @endforeach
         @foreach(array_unique((array) config('jodit.plugin_scripts', [])) as $pluginScript)
             <script type="module" src="{{ asset($pluginScript) }}"></script>
         @endforeach

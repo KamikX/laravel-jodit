@@ -17,6 +17,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Custom Language Scripts
+    |--------------------------------------------------------------------------
+    |
+    | JavaScript files that register custom translations via Jodit.lang.
+    | They are loaded once per page, after Jodit itself and before custom
+    | plugins and editor instances. Local asset paths and absolute URLs are
+    | supported.
+    |
+    */
+
+    'language_scripts' => [
+        // 'js/jodit/langs/sk_sk.js',
+        // 'https://cdn.example.com/jodit/langs/sk_custom.js',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Custom Plugin Scripts
     |--------------------------------------------------------------------------
     |

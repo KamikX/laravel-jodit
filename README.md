@@ -198,6 +198,54 @@ Use the package's richer preset when you want the full toolbar profile:
 <x-jodit::editor name="content" profile="full" />
 ```
 
+### Custom languages
+
+Register one or more standalone JavaScript language files globally. Local asset
+paths and absolute URLs are supported:
+
+```php
+// config/jodit.php
+'language_scripts' => [
+    'js/jodit/langs/sk_sk.js',
+    'https://cdn.example.com/jodit/langs/another_language.js',
+],
+
+'language' => 'sk_sk,
+```
+
+A standalone language file registers its translations after Jodit is loaded:
+
+```js
+// public/js/jodit/langs/sk_sk.js
+Jodit.lang.sk_sk = {
+    Bold: 'Tučné',
+    Italic: 'Kurzíva',
+    Cancel: 'Zrušiť',
+    Apply: 'Použiť',
+};
+```
+
+The configured language is used globally. You can also select a registered
+language for an individual Blade editor:
+
+```blade
+<x-jodit::editor name="content" language="sk_sk" />
+```
+
+Or for a Filament field:
+
+```php
+JoditEditor::make('content')
+    ->language('sk_sk');
+```
+
+Language scripts are loaded once per page, after Jodit and before custom
+plugins and editor initialization. Jodit's repository files, such as
+[`src/langs/cs_cz.js`](https://github.com/xdan/jodit/blob/master/src/langs/cs_cz.js),
+are source modules with internal imports and may not work directly in a
+browser. Use a browser-ready build or a standalone file that registers the
+dictionary through `Jodit.lang`.
+
 ### Custom plugins
 
 Register one or more standalone JavaScript plugin files globally:
@@ -254,6 +302,15 @@ return [
     // Jodit CDN URLs — change the version or point to a custom build
     'cdn_css' => 'https://unpkg.com/jodit@4.1.16/es2021/jodit.min.css',
     'cdn_js'  => 'https://unpkg.com/jodit@4.1.16/es2021/jodit.min.js',
+
+    // Custom languages, loaded once after Jodit and before custom plugins
+    'language_scripts' => [
+        'js/jodit/langs/sk_sk.js',
+        'https://cdn.example.com/jodit/langs/another_language.js',
+    ],
+
+    // Default Jodit UI language
+    'language' => 'sk_sk',
 
     // Custom plugins, loaded once after Jodit and before editor initialization
     'plugin_scripts' => [

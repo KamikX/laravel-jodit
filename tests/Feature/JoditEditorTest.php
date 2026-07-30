@@ -150,6 +150,52 @@ class JoditEditorTest extends TestCase
         $this->assertSame(1, substr_count($html, 'https://cdn.example.com/custom-plugin.js'));
     }
 
+    public function test_custom_language_scripts_are_loaded_once_before_plugins_and_editor_initialization(): void
+    {
+        config()->set('jodit.language_scripts', [
+            'js/jodit/langs/sk_sk.js',
+            'js/jodit/langs/sk_sk.js',
+            'https://cdn.example.com/jodit/langs/sk_sk.js',
+        ]);
+        config()->set('jodit.plugin_scripts', [
+            'js/jodit/plugins/statistics.js',
+        ]);
+
+        $html = Blade::render(<<<'BLADE'
+            <x-jodit::editor name="content" />
+            <x-jodit::editor name="excerpt" />
+            @stack('after-scripts')
+        BLADE);
+
+        $joditPosition = strpos($html, config('jodit.cdn_js'));
+        $languagePosition = strpos($html, asset('js/jodit/langs/sk_sk.js'));
+        $pluginPosition = strpos($html, asset('js/jodit/plugins/statistics.js'));
+        $editorPosition = strpos($html, 'Jodit.make');
+
+        $this->assertNotFalse($joditPosition);
+        $this->assertNotFalse($languagePosition);
+        $this->assertNotFalse($pluginPosition);
+        $this->assertNotFalse($editorPosition);
+        $this->assertLessThan($languagePosition, $joditPosition);
+        $this->assertLessThan($pluginPosition, $languagePosition);
+        $this->assertLessThan($editorPosition, $pluginPosition);
+        $this->assertSame(1, substr_count($html, asset('js/jodit/langs/sk_sk.js')));
+        $this->assertSame(1, substr_count($html, 'https://cdn.example.com/jodit/langs/sk_sk.js'));
+    }
+
+    public function test_empty_custom_language_scripts_preserve_editor_rendering(): void
+    {
+        config()->set('jodit.language_scripts', []);
+
+        $html = Blade::render(<<<'BLADE'
+            <x-jodit::editor name="content" />
+            @stack('after-scripts')
+        BLADE);
+
+        $this->assertStringContainsString(config('jodit.cdn_js'), $html);
+        $this->assertStringContainsString('Jodit.make', $html);
+    }
+
     public function test_plugins_can_be_disabled_for_one_editor_instance(): void
     {
         $html = Blade::render(<<<'BLADE'

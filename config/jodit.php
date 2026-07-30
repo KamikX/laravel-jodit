@@ -17,6 +17,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Custom Plugin Scripts
+    |--------------------------------------------------------------------------
+    |
+    | JavaScript files that register custom plugins via Jodit.plugins.add().
+    | They are loaded once per page, after Jodit itself and before any editor
+    | instance is created. Local asset paths and absolute URLs are supported.
+    |
+    */
+
+    'plugin_scripts' => [
+        // 'js/jodit/plugins/statistics.js',
+        // 'https://cdn.example.com/jodit/plugins/custom-plugin.js',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Asset Blade Stacks
     |--------------------------------------------------------------------------
     |

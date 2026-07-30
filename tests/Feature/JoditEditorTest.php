@@ -2,6 +2,7 @@
 
 namespace Nasirkhan\LaravelJodit\Tests\Feature;
 
+use Illuminate\Support\Facades\Blade;
 use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
 use Nasirkhan\LaravelJodit\Tests\TestCase;
 
@@ -22,6 +23,7 @@ class JoditEditorTest extends TestCase
             ->connectorUrl(fn (): string => '/jodit/connector')
             ->debounce(fn (): string => '2s')
             ->directory(fn (): string => 'articles')
+            ->disablePlugins(fn (): array => ['statistics'])
             ->disk(fn (): string => 'public')
             ->fileBrowser(fn (): bool => false)
             ->height(fn (): int => 640)
@@ -32,6 +34,7 @@ class JoditEditorTest extends TestCase
         $this->assertSame('/jodit/connector', $field->getConnectorUrl());
         $this->assertSame(2000, $field->getDebounce());
         $this->assertSame('articles', $field->getDirectory());
+        $this->assertSame(['statistics'], $field->getDisabledPlugins());
         $this->assertSame('public', $field->getDisk());
         $this->assertFalse($field->hasFileBrowser());
         $this->assertSame(640, $field->getHeight());
@@ -58,5 +61,49 @@ class JoditEditorTest extends TestCase
         $this->assertArrayNotHasKey('filament/forms', $composer['require']);
         $this->assertSame('^5.0', $composer['require-dev']['filament/forms']);
         $this->assertArrayHasKey('filament/forms', $composer['suggest']);
+    }
+
+    public function test_custom_plugin_scripts_are_loaded_once_before_editor_initialization(): void
+    {
+        config()->set('jodit.plugin_scripts', [
+            'js/jodit/plugins/statistics.js',
+            'js/jodit/plugins/statistics.js',
+            'https://cdn.example.com/custom-plugin.js',
+        ]);
+
+        $html = Blade::render(<<<'BLADE'
+            <x-jodit::editor name="content" />
+            <x-jodit::editor name="excerpt" />
+            @stack('after-scripts')
+        BLADE);
+
+        $joditPosition = strpos($html, config('jodit.cdn_js'));
+        $pluginPosition = strpos($html, asset('js/jodit/plugins/statistics.js'));
+        $editorPosition = strpos($html, 'Jodit.make');
+
+        $this->assertNotFalse($joditPosition);
+        $this->assertNotFalse($pluginPosition);
+        $this->assertNotFalse($editorPosition);
+        $this->assertLessThan($pluginPosition, $joditPosition);
+        $this->assertLessThan($editorPosition, $pluginPosition);
+        $this->assertSame(1, substr_count($html, asset('js/jodit/plugins/statistics.js')));
+        $this->assertSame(1, substr_count($html, 'https://cdn.example.com/custom-plugin.js'));
+    }
+
+    public function test_plugins_can_be_disabled_for_one_editor_instance(): void
+    {
+        $html = Blade::render(<<<'BLADE'
+            <x-jodit::editor name="content" :disable-plugins="['statistics', 'customButtons']" />
+            @stack('after-scripts')
+        BLADE);
+
+        $this->assertStringContainsString(
+            'var DISABLE_PLUGINS  = ["statistics","customButtons"];',
+            $html,
+        );
+        $this->assertStringContainsString(
+            'cfg.disablePlugins = DISABLE_PLUGINS;',
+            $html,
+        );
     }
 }

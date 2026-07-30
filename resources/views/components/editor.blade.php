@@ -20,10 +20,13 @@
     @endpush
 @endonce
 
-{{-- ── Load Jodit JS once per page ─────────────────────────────────── --}}
+{{-- ── Load Jodit and custom plugin JS once per page ──────────────── --}}
 @once
     @push(config('jodit.assets.scripts_stack', 'after-scripts'))
         <script src="{{ config('jodit.cdn_js') }}"></script>
+        @foreach(array_unique((array) config('jodit.plugin_scripts', [])) as $pluginScript)
+            <script type="module" src="{{ asset($pluginScript) }}"></script>
+        @endforeach
     @endpush
 @endonce
 
@@ -59,6 +62,7 @@
     var BUTTONS          = @json($resolvedButtons);
     var DEBOUNCE_MS      = @json($debounce);
     var DEFAULTS         = @json(config('jodit.defaults'));
+    var DISABLE_PLUGINS  = @json($resolvedDisablePlugins);
     var READONLY         = @json($readonly);
     var DISABLED         = @json($disabled);
     var LANGUAGE         = @json($resolvedLanguage);
@@ -86,6 +90,7 @@
         if (READONLY) { cfg.readonly = true; }
         if (DISABLED) { cfg.disabled = true; }
         if (LANGUAGE) { cfg.language = LANGUAGE; }
+        if (DISABLE_PLUGINS !== null) { cfg.disablePlugins = DISABLE_PLUGINS; }
 
         if (WITH_BROWSER) {
             if (CONNECTOR) {

@@ -31,6 +31,8 @@ class JoditEditor extends Field
 
     protected string | Closure | null $disk = null;
 
+    protected string | array | Closure | null $disabledPlugins = null;
+
     protected bool | Closure $fileBrowser = true;
 
     protected int | Closure $height = 0;
@@ -118,6 +120,21 @@ class JoditEditor extends Field
     public function getDisk(): ?string
     {
         return $this->evaluate($this->disk);
+    }
+
+    public function disablePlugins(string | array | Closure | null $plugins): static
+    {
+        $this->disabledPlugins = $plugins;
+
+        return $this;
+    }
+
+    /**
+     * @return array<int, string> | string | null
+     */
+    public function getDisabledPlugins(): array | string | null
+    {
+        return $this->evaluate($this->disabledPlugins);
     }
 
     public function fileBrowser(bool | Closure $fileBrowser = true): static

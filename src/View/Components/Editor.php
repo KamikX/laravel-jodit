@@ -15,6 +15,8 @@ class Editor extends Component
 
     public readonly array $resolvedButtons;
 
+    public readonly ?array $resolvedDisablePlugins;
+
     public readonly ?string $resolvedLanguage;
 
     public readonly ?string $resolvedDisk;
@@ -34,6 +36,7 @@ class Editor extends Component
      * @param bool              $required     add required attribute to textarea
      * @param string|array|null $buttons      toolbar buttons — array, JSON string, or PHP-style string (null = config default)
      * @param int               $debounce     Livewire sync debounce in milliseconds
+     * @param string|array|null $disablePlugins plugins disabled only for this editor instance
      */
     public function __construct(
         public readonly string $name,
@@ -54,10 +57,14 @@ class Editor extends Component
         public readonly bool $readonly = false,
         public readonly bool $disabled = false,
         public readonly ?string $language = null,
+        public readonly string|array|null $disablePlugins = null,
     ) {
         $this->editorId = $id ?? 'jodit_'.preg_replace('/[^a-z0-9]/i', '_', $name);
         $this->resolvedHeight = $height > 0 ? $height : (int) config('jodit.defaults.height', 400);
         $this->resolvedButtons = self::parseButtons($buttons, $profile);
+        $this->resolvedDisablePlugins = $disablePlugins === null
+            ? null
+            : self::parseList($disablePlugins);
         $this->resolvedLanguage = $language ?? config('jodit.language');
         $this->resolvedDisk = $disk;
         $this->resolvedDirectory = $directory;
@@ -132,5 +139,27 @@ class Editor extends Component
         $profiles = (array) config('jodit.profiles', []);
 
         return (array) ($profiles['full'] ?? []);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function parseList(string|array $value): array
+    {
+        if (is_array($value)) {
+            return array_values($value);
+        }
+
+        $decoded = json_decode($value, true);
+        if (is_array($decoded)) {
+            return array_values($decoded);
+        }
+
+        $decoded = json_decode(str_replace("'", '"', $value), true);
+        if (is_array($decoded)) {
+            return array_values($decoded);
+        }
+
+        return array_values(array_filter(array_map('trim', explode(',', $value))));
     }
 }

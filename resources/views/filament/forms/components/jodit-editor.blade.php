@@ -20,5 +20,6 @@
         :readonly="$field->isReadOnly()"
         :disabled="$field->isDisabled()"
         :language="$field->getLanguage()"
+        :disable-plugins="$field->getDisabledPlugins()"
     />
 </x-dynamic-component>

@@ -160,6 +160,7 @@ remain available without Filament.
 | `required` | bool | `false` | Add `required` attribute to the textarea |
 | `buttons` | array\|string | config default | Custom toolbar button list (see [Buttons Reference](#buttons-reference)) |
 | `debounce` | int | `300` | Livewire sync debounce in milliseconds |
+| `disable-plugins` | array\|string | `null` | Plugin names disabled only for this editor instance |
 
 ### Passing buttons
 
@@ -193,6 +194,51 @@ Use the package's richer preset when you want the full toolbar profile:
 <x-jodit::editor name="content" profile="full" />
 ```
 
+### Custom plugins
+
+Register one or more standalone JavaScript plugin files globally:
+
+```php
+// config/jodit.php
+'plugin_scripts' => [
+    'js/jodit/plugins/statistics.js',
+    'js/jodit/plugins/custom-buttons.js',
+],
+```
+
+Each file must register its plugin after Jodit is loaded:
+
+```js
+Jodit.plugins.add('statistics', {
+    init(editor) {
+        editor.events.on('change.statistics', () => {
+            console.log(editor.value.length);
+        });
+    },
+
+    destruct(editor) {
+        editor.events.off('.statistics');
+    },
+});
+```
+
+Plugin scripts are loaded once per page before the editors are initialized.
+Disable a globally registered plugin for a specific Blade editor with:
+
+```blade
+<x-jodit::editor
+    name="content"
+    :disable-plugins="['statistics']"
+/>
+```
+
+Or for a Filament field:
+
+```php
+JoditEditor::make('content')
+    ->disablePlugins(['statistics']);
+```
+
 ---
 
 ## Configuration
@@ -204,6 +250,11 @@ return [
     // Jodit CDN URLs — change the version or point to a custom build
     'cdn_css' => 'https://unpkg.com/jodit@4.1.16/es2021/jodit.min.css',
     'cdn_js'  => 'https://unpkg.com/jodit@4.1.16/es2021/jodit.min.js',
+
+    // Custom plugins, loaded once after Jodit and before editor initialization
+    'plugin_scripts' => [
+        'js/jodit/plugins/statistics.js',
+    ],
 
     // Asset stacks used by the Blade component
     'assets' => [

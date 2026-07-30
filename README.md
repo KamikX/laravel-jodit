@@ -165,6 +165,7 @@ remain available without Filament.
 | `buttons` | array\|string | config default | Custom toolbar button list (see [Buttons Reference](#buttons-reference)) |
 | `debounce` | int | `300` | Livewire sync debounce in milliseconds |
 | `disable-plugins` | array\|string | `null` | Plugin names disabled only for this editor instance |
+| `language` | string | config default | Jodit UI language registered by Jodit or a custom language script |
 
 ### Passing buttons
 
@@ -361,6 +362,68 @@ return [
     ],
 ];
 ```
+
+### Dynamic configuration with Vite assets
+
+When language files, editor styles, or custom plugins are built by Vite, their
+final URLs contain generated filenames and cannot be stored directly in
+`config/jodit.php`. Resolve them from the Vite manifest in
+`AppServiceProvider::boot()` and set the Jodit configuration at runtime:
+
+```php
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Foundation\Vite;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->configureJoditEditor();
+    }
+
+    private function configureJoditEditor(): void
+    {
+        $skLanguageUrl = app(Vite::class)->asset('resources/js/jodit/sk_sk.js');
+        $editorContentStylesheetUrl = app(Vite::class)->asset('resources/sass/editor-content.scss');
+        $visualBlocksPluginJsUrl = app(Vite::class)->asset(
+            'resources/js/jodit/plugins/visual-blocks/visual-blocks.js'
+        );
+        $customLayoutsPluginJsUrl = app(Vite::class)->asset(
+            'resources/js/jodit/plugins/custom-layouts/custom-layouts.js'
+        );
+
+        // Enable iframe mode to isolate the editor content from application styles.
+        config()->set('jodit.defaults.iframe', true);
+
+        // Load the custom content stylesheet inside the editor iframe.
+        config()->set('jodit.defaults.iframeCSSLinks', [
+            $editorContentStylesheetUrl,
+        ]);
+
+        // Load the custom language before the editor is initialized.
+        config()->set('jodit.language_scripts', [
+            $skLanguageUrl,
+        ]);
+
+        // Load custom plugins before the editor is initialized.
+        config()->set('jodit.plugin_scripts', [
+            $visualBlocksPluginJsUrl,
+            $customLayoutsPluginJsUrl,
+        ]);
+    }
+}
+```
+
+Make sure every path passed to `Vite::asset()` is included in your Vite build
+inputs, either directly or through an imported dependency. The example enables
+iframe mode to prevent conflicts between application styles (for example,
+Tailwind CSS and Bootstrap) and loads `editor-content.scss` inside the iframe.
+JavaScript language and plugin files belong in `language_scripts` and
+`plugin_scripts`; `iframeCSSLinks` must contain stylesheet URLs only.
 
 ### Registering the connector under a custom route
 

@@ -50,6 +50,66 @@ class JoditEditorTest extends TestCase
         $this->assertSame(750, JoditEditor::make('numeric')->debounce(750)->getDebounce());
     }
 
+    public function test_filament_field_appends_buttons_to_the_default_profile(): void
+    {
+        $defaultButtons = config('jodit.profiles.full');
+        $field = JoditEditor::make('content');
+
+        $this->assertSame($field, $field->appendButtons('visualBlocks'));
+        $this->assertSame(
+            [...$defaultButtons, 'visualBlocks'],
+            $field->getButtons(),
+        );
+    }
+
+    public function test_filament_field_appends_buttons_to_an_explicit_profile_regardless_of_call_order(): void
+    {
+        $simpleButtons = config('jodit.profiles.simple');
+
+        $this->assertSame(
+            [...$simpleButtons, 'visualBlocks'],
+            JoditEditor::make('content')
+                ->appendButtons('visualBlocks')
+                ->profile('simple')
+                ->getButtons(),
+        );
+    }
+
+    public function test_filament_field_appends_buttons_to_an_explicit_button_stack(): void
+    {
+        $this->assertSame(
+            ['bold', 'italic', '|', 'visualBlocks'],
+            JoditEditor::make('content')
+                ->appendButtons(['|', 'visualBlocks'])
+                ->buttons("['bold', 'italic']")
+                ->getButtons(),
+        );
+    }
+
+    public function test_filament_field_accumulates_appended_buttons_without_removing_duplicates(): void
+    {
+        $field = JoditEditor::make('content')
+            ->buttons(['bold'])
+            ->appendButtons(fn (): array => ['|', 'bold'])
+            ->appendButtons('visualBlocks, |')
+            ->appendButtons(null);
+
+        $this->assertSame(
+            ['bold', '|', 'bold', 'visualBlocks', '|'],
+            $field->getButtons(),
+        );
+    }
+
+    public function test_empty_appended_buttons_preserve_the_existing_getter_behavior(): void
+    {
+        $this->assertNull(
+            JoditEditor::make('content')
+                ->appendButtons(null)
+                ->appendButtons(fn (): ?array => null)
+                ->getButtons(),
+        );
+    }
+
     public function test_filament_is_only_an_optional_dependency(): void
     {
         $composer = json_decode(

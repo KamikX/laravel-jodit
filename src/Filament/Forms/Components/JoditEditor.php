@@ -23,6 +23,11 @@ class JoditEditor extends Field
 
     protected string | array | Closure | null $buttons = null;
 
+    /**
+     * @var array<int, string | array | Closure | null>
+     */
+    protected array $appendedButtons = [];
+
     protected string | Closure | null $connectorUrl = null;
 
     protected int | string | Closure | null $editorDebounce = 300;
@@ -48,12 +53,85 @@ class JoditEditor extends Field
         return $this;
     }
 
+    public function appendButtons(string | array | Closure | null $buttons): static
+    {
+        if ($buttons !== null) {
+            $this->appendedButtons[] = $buttons;
+        }
+
+        return $this;
+    }
+
     /**
      * @return array<int, string> | string | null
      */
     public function getButtons(): array | string | null
     {
-        return $this->evaluate($this->buttons);
+        $buttons = $this->evaluate($this->buttons);
+        $appendedButtons = [];
+
+        foreach ($this->appendedButtons as $buttonsToAppend) {
+            $resolvedButtons = $this->evaluate($buttonsToAppend);
+
+            if ($resolvedButtons === null) {
+                continue;
+            }
+
+            $appendedButtons = array_merge(
+                $appendedButtons,
+                $this->parseButtons($resolvedButtons),
+            );
+        }
+
+        if ($appendedButtons === []) {
+            return $buttons;
+        }
+
+        return array_merge(
+            $this->resolveBaseButtons($buttons),
+            $appendedButtons,
+        );
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function resolveBaseButtons(string | array | null $buttons): array
+    {
+        if ($buttons !== null) {
+            return $this->parseButtons($buttons);
+        }
+
+        $profiles = (array) config('jodit.profiles', []);
+        $profileName = $this->getProfile() ?? config('jodit.default_profile');
+
+        if ($profileName && isset($profiles[$profileName])) {
+            return (array) $profiles[$profileName];
+        }
+
+        return (array) ($profiles['full'] ?? []);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function parseButtons(string | array $buttons): array
+    {
+        if (is_array($buttons)) {
+            return $buttons;
+        }
+
+        $decoded = json_decode($buttons, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        $decoded = json_decode(str_replace("'", '"', $buttons), true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        return array_values(array_filter(array_map('trim', explode(',', $buttons))));
     }
 
     public function connectorUrl(string | Closure | null $connectorUrl): static

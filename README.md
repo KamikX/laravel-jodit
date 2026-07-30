@@ -132,11 +132,15 @@ use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
 
 JoditEditor::make('content')
     ->profile('simple')
+    ->appendButtons('visualBlocks')
     ->fileBrowser(true)
     ->height(800)
     ->columnSpanFull()
     ->required();
 ```
+
+Use `appendButtons()` to add one or more toolbar buttons without replacing the
+selected or default profile. Multiple calls are appended in order.
 
 Using `JoditEditor` without `filament/forms` installed throws a descriptive
 exception with the required Composer command. Plain Blade and Livewire usage

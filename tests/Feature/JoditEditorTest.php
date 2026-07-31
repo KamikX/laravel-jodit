@@ -174,6 +174,23 @@ class JoditEditorTest extends TestCase
         );
     }
 
+    public function test_filament_field_resolves_an_explicit_profile_without_appended_buttons(): void
+    {
+        $this->assertSame(
+            config('jodit.profiles.full'),
+            JoditEditor::make('content')
+                ->profile('full')
+                ->getButtons(),
+        );
+
+        $this->assertSame(
+            config('jodit.profiles.simple'),
+            JoditEditor::make('content')
+                ->profile('simple')
+                ->getButtons(),
+        );
+    }
+
     public function test_filament_field_appends_buttons_to_an_explicit_profile_regardless_of_call_order(): void
     {
         $simpleButtons = config('jodit.profiles.simple');
@@ -212,9 +229,10 @@ class JoditEditorTest extends TestCase
         );
     }
 
-    public function test_empty_appended_buttons_preserve_the_existing_getter_behavior(): void
+    public function test_empty_appended_buttons_resolve_the_default_profile(): void
     {
-        $this->assertNull(
+        $this->assertSame(
+            config('jodit.profiles.full'),
             JoditEditor::make('content')
                 ->appendButtons(null)
                 ->appendButtons(fn (): ?array => null)

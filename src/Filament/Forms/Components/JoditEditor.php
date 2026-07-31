@@ -63,9 +63,9 @@ class JoditEditor extends Field
     }
 
     /**
-     * @return array<int, string> | string | null
+     * @return array<int, string> | string
      */
-    public function getButtons(): array | string | null
+    public function getButtons(): array | string
     {
         $buttons = $this->evaluate($this->buttons);
         $appendedButtons = [];
@@ -84,7 +84,7 @@ class JoditEditor extends Field
         }
 
         if ($appendedButtons === []) {
-            return $buttons;
+            return $buttons ?? $this->resolveBaseButtons(null);
         }
 
         return array_merge(

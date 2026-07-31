@@ -128,6 +128,24 @@ async function loadGroup(name, dependency, isReady) {
   return promise;
 }
 
+function configureHtmlBeautify(options = {}) {
+  if (
+    typeof window.html_beautify !== "function" ||
+    window.html_beautify.joditOptionsConfigured === true
+  ) {
+    return;
+  }
+
+  const htmlBeautify = window.html_beautify;
+  const configuredHtmlBeautify = (html) => htmlBeautify(html, options);
+
+  Object.defineProperty(configuredHtmlBeautify, "joditOptionsConfigured", {
+    value: true,
+  });
+
+  window.html_beautify = configuredHtmlBeautify;
+}
+
 async function loadStylesheetWithFallback(stylesheet) {
   const primaryUrl = stylesheet?.cdnUrl;
   const localUrl = stylesheet?.localUrl;
@@ -213,6 +231,7 @@ export async function loadJoditAssets({
   await loadGroup("js-beautify", beautify, () =>
     Boolean(window.html_beautify),
   );
+  configureHtmlBeautify(beautify?.options);
   await loadGroup("Ace", ace, () => Boolean(window.ace));
 
   const workerUrl = await resolveWorkerUrl(aceWorker);

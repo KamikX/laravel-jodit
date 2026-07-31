@@ -25,6 +25,7 @@ class JoditAssets
             'beautify' => [
                 'cdnUrls' => self::configuredUrls(config('jodit.beautify_cdn_urls_js', [])),
                 'localUrls' => [self::url('beautify.min.js')],
+                'options' => config('jodit.beautify_html_options', []),
             ],
             'ace' => [
                 'cdnUrls' => self::configuredUrls(config('jodit.ace_cdn_urls_js', [])),
@@ -51,4 +52,3 @@ class JoditAssets
         return asset(self::PUBLIC_DIRECTORY.'/'.$file);
     }
 }
-

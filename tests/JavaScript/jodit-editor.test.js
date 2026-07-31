@@ -3,6 +3,15 @@ import test from "node:test";
 
 const appendedAssets = [];
 const aceModuleUrls = [];
+const beautifyCalls = [];
+
+function exposeHtmlBeautify() {
+  global.window.html_beautify = (html, options) => {
+    beautifyCalls.push({ html, options });
+
+    return `beautified:${html}`;
+  };
+}
 
 global.document = {
   baseURI: "https://example.test/admin",
@@ -41,8 +50,11 @@ global.document = {
           global.window.Jodit = {};
         }
 
-        if (url.endsWith("/local/beautify.js")) {
-          global.window.html_beautify = () => {};
+        if (
+          url.endsWith("/local/beautify.js") ||
+          url.endsWith("/cdn/beautify.js")
+        ) {
+          exposeHtmlBeautify();
         }
 
         if (url.endsWith("/cdn/ace.js")) {
@@ -82,6 +94,10 @@ test("prefers CDN assets, falls back locally, preserves order, and deduplicates"
     beautify: {
       cdnUrls: ["/unavailable/beautify.js"],
       localUrls: ["/local/beautify.js"],
+      options: {
+        indent_size: 4,
+        custom_option: "unrestricted",
+      },
     },
     ace: {
       cdnUrls: ["/cdn/ace.js"],
@@ -96,6 +112,20 @@ test("prefers CDN assets, falls back locally, preserves order, and deduplicates"
   };
 
   await Promise.all([loadJoditAssets(assets), loadJoditAssets(assets)]);
+
+  const configuredHtmlBeautify = global.window.html_beautify;
+
+  assert.equal(configuredHtmlBeautify("<p>Local</p>"), "beautified:<p>Local</p>");
+  assert.deepEqual(beautifyCalls, [
+    {
+      html: "<p>Local</p>",
+      options: {
+        indent_size: 4,
+        custom_option: "unrestricted",
+      },
+    },
+  ]);
+  assert.equal(configuredHtmlBeautify.joditOptionsConfigured, true);
 
   const urls = appendedAssets.map(({ url }) => url);
 
@@ -135,4 +165,39 @@ test("prefers CDN assets, falls back locally, preserves order, and deduplicates"
   await loadJoditAssets(assets);
 
   assert.equal(appendedAssets.length, assetCount);
+  assert.equal(global.window.html_beautify, configuredHtmlBeautify);
+});
+
+test("configures a beautifier loaded from a CDN", async () => {
+  delete global.window.html_beautify;
+
+  const { loadJoditAssets: loadCdnJoditAssets } = await import(
+    "../../resources/js/asset-loader.js?cdn-beautify"
+  );
+
+  await loadCdnJoditAssets({
+    beautify: {
+      cdnUrls: ["/cdn/beautify.js"],
+      localUrls: ["/local/beautify.js"],
+      options: {
+        wrap_line_length: 50,
+      },
+    },
+  });
+
+  assert.equal(
+    global.window.html_beautify("<p>CDN</p>"),
+    "beautified:<p>CDN</p>",
+  );
+  assert.deepEqual(beautifyCalls.at(-1), {
+    html: "<p>CDN</p>",
+    options: {
+      wrap_line_length: 50,
+    },
+  });
+  assert.equal(
+    appendedAssets.filter(({ url }) => url.endsWith("/local/beautify.js"))
+      .length,
+    1,
+  );
 });

@@ -317,6 +317,18 @@ return [
     'ace_cdn_urls_js'      => [], // window.ace
     'ace_worker_cdn_url'   => null,
 
+    // Passed directly to js-beautify; all upstream options are supported.
+    'beautify_html_options' => [
+        'indent_size'           => 4,
+        'indent_char'           => ' ',
+        'preserve_newlines'     => false,
+        'max_preserve_newlines' => 1,
+        'wrap_line_length'      => 120,
+        'wrap_attributes'       => 'force-aligned',
+        'extra_liners'          => [],
+        'content_unformatted'   => ['pre', 'textarea'],
+    ],
+
     // Custom languages, loaded once after Jodit and before custom plugins
     'language_scripts' => [
         'js/jodit/langs/sk_sk.js',

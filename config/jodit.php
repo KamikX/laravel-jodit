@@ -22,6 +22,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | HTML Beautifier Options
+    |--------------------------------------------------------------------------
+    |
+    | These options are passed directly to js-beautify when Jodit's
+    | beautifyHTML option is enabled. Any js-beautify option is supported.
+    |
+    */
+
+    'beautify_html_options' => [
+        'indent_size'           => 4,
+        'indent_char'           => ' ',
+        'preserve_newlines'     => false,
+        'max_preserve_newlines' => 1,
+        'wrap_line_length'      => 120,
+        'wrap_attributes'       => 'force-aligned',
+        'extra_liners'          => [],
+        'content_unformatted'   => ['pre', 'textarea'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Custom Language Scripts
     |--------------------------------------------------------------------------
     |

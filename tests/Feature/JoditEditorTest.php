@@ -73,6 +73,16 @@ class JoditEditorTest extends TestCase
         $this->assertNull($assets['stylesheet']['cdnUrl']);
         $this->assertSame([], $assets['jodit']['cdnUrls']);
         $this->assertSame([], $assets['beautify']['cdnUrls']);
+        $this->assertSame([
+            'indent_size' => 4,
+            'indent_char' => ' ',
+            'preserve_newlines' => false,
+            'max_preserve_newlines' => 1,
+            'wrap_line_length' => 50,
+            'wrap_attributes' => 'force-aligned',
+            'extra_liners' => [],
+            'content_unformatted' => ['pre', 'textarea'],
+        ], $assets['beautify']['options']);
         $this->assertSame([], $assets['ace']['cdnUrls']);
         $this->assertStringEndsWith('/vendor/laravel-jodit/jodit.min.js', $assets['jodit']['localUrls'][0]);
         $this->assertStringEndsWith('/vendor/laravel-jodit/worker-html.js', $assets['aceWorker']['localUrl']);
@@ -86,6 +96,10 @@ class JoditEditorTest extends TestCase
             'https://cdn.example.com/beautify-html.js',
         ]);
         config()->set('jodit.ace_cdn_urls_js', 'https://cdn.example.com/ace.js');
+        config()->set('jodit.beautify_html_options', [
+            'indent_size' => 2,
+            'custom_option' => 'unrestricted',
+        ]);
 
         $assets = JoditAssets::configuration();
 
@@ -94,6 +108,10 @@ class JoditEditorTest extends TestCase
             'https://cdn.example.com/beautify.js',
             'https://cdn.example.com/beautify-html.js',
         ], $assets['beautify']['cdnUrls']);
+        $this->assertSame([
+            'indent_size' => 2,
+            'custom_option' => 'unrestricted',
+        ], $assets['beautify']['options']);
         $this->assertSame(['https://cdn.example.com/ace.js'], $assets['ace']['cdnUrls']);
     }
 

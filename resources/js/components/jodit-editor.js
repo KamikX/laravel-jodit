@@ -3,11 +3,13 @@ const loadedStyles = new Map();
 
 function loadAsset(url, type) {
   if (!url) return Promise.resolve();
+
   const assets = type === "style" ? loadedStyles : loadedScripts;
   if (assets.has(url)) return assets.get(url);
 
   const promise = new Promise((resolve, reject) => {
     const element = document.createElement(type === "style" ? "link" : "script");
+
     if (type === "style") {
       element.rel = "stylesheet";
       element.href = url;
@@ -15,84 +17,320 @@ function loadAsset(url, type) {
       element.src = url;
       element.async = false;
     }
+
     element.addEventListener("load", resolve, { once: true });
     element.addEventListener("error", reject, { once: true });
     document.head.append(element);
+  }).catch((error) => {
+    assets.delete(url);
+    throw error;
   });
 
   assets.set(url, promise);
   return promise;
 }
 
-export default function joditEditor(options) {
+function waitForNextPaint() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
+
+export default function joditEditor({
+  state,
+  cdnCss,
+  cdnJs,
+  languageScripts,
+  pluginScripts,
+  defaults,
+  height,
+  fileBrowser,
+  connectorUrl,
+  buttons,
+  debounce,
+  disabledPlugins,
+  readOnly,
+  disabled,
+  language,
+  disk,
+  directory,
+  maxFileSize,
+}) {
   let editor = null;
   let syncTimer = null;
-  let destroyed = false;
+  let fallbackInputListener = null;
+  let isInitializing = false;
+  let isDestroyed = false;
+  let isWatchingState = false;
 
-  const instanceData = () => ({
-    ...(options.disk ? { disk: options.disk } : {}),
-    ...(options.directory ? { directory: options.directory } : {}),
-  });
+  const instanceData = () => {
+    const data = {};
+
+    if (disk) {
+      data.disk = disk;
+    }
+
+    if (directory) {
+      data.directory = directory;
+    }
+
+    return data;
+  };
 
   const buildConfig = () => {
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? "";
-    const config = { ...options.defaults, height: options.height, buttons: options.buttons };
-    if (options.readOnly) config.readonly = true;
-    if (options.disabled) config.disabled = true;
-    if (options.language) config.language = options.language;
-    if (options.disabledPlugins !== null) config.disablePlugins = options.disabledPlugins;
+    const csrfToken =
+      document
+        .querySelector('meta[name="csrf-token"]')
+        ?.getAttribute("content") ?? "";
 
-    if (options.fileBrowser && options.connectorUrl) {
+    const config = {
+      ...defaults,
+      height,
+      buttons,
+    };
+
+    if (readOnly) {
+      config.readonly = true;
+    }
+
+    if (disabled) {
+      config.disabled = true;
+    }
+
+    if (language) {
+      config.language = language;
+    }
+
+    if (disabledPlugins !== null) {
+      config.disablePlugins = disabledPlugins;
+    }
+
+    if (fileBrowser && connectorUrl) {
       config.uploader = {
-        url: `${options.connectorUrl}?action=upload`,
+        url: `${connectorUrl}?action=upload`,
         headers: { "X-CSRF-TOKEN": csrfToken },
         data: instanceData(),
         validate(file) {
-          return file.size <= options.maxFileSize * 1024 || `File is too large. Maximum allowed size is ${options.maxFileSize} KB.`;
+          if (file.size > maxFileSize * 1024) {
+            return `File is too large. Maximum allowed size is ${maxFileSize} KB.`;
+          }
+
+          return true;
         },
-        isSuccess: (response) => Boolean(response.success),
-        getMessage: (response) => response.message || "",
-        process: (response) => ({
-          files: response.data.files,
-          baseurl: response.data.baseurl,
-          newfilename: response.data.newfilename,
-          isImages: response.data.isImages,
-          error: response.success ? 0 : 1,
-          msg: response.message || "",
-        }),
+        isSuccess(response) {
+          return Boolean(response.success);
+        },
+        getMessage(response) {
+          return response.message || "";
+        },
+        process(response) {
+          return {
+            files: response.data.files,
+            baseurl: response.data.baseurl,
+            newfilename: response.data.newfilename,
+            isImages: response.data.isImages,
+            error: response.success ? 0 : 1,
+            msg: response.message || "",
+          };
+        },
       };
+
       config.filebrowser = {
-        isSuccess: (response) => Boolean(response.success),
-        getMessage: (response) => response.message || "",
-        ajax: { url: options.connectorUrl, headers: { "X-CSRF-TOKEN": csrfToken }, data: instanceData() },
-        uploader: { url: `${options.connectorUrl}?action=upload`, headers: { "X-CSRF-TOKEN": csrfToken }, data: instanceData() },
+        isSuccess(response) {
+          return Boolean(response.success);
+        },
+        getMessage(response) {
+          return response.message || "";
+        },
+        ajax: {
+          url: connectorUrl,
+          headers: { "X-CSRF-TOKEN": csrfToken },
+          data: instanceData(),
+        },
+        uploader: {
+          url: `${connectorUrl}?action=upload`,
+          headers: { "X-CSRF-TOKEN": csrfToken },
+          data: instanceData(),
+          validate(file) {
+            if (file.size > maxFileSize * 1024) {
+              return `File is too large. Maximum allowed size is ${maxFileSize} KB.`;
+            }
+
+            return true;
+          },
+        },
       };
     }
+
     return config;
   };
 
+  const configureFileBrowser = () => {
+    if (!fileBrowser || !connectorUrl) {
+      return;
+    }
+
+    const browser = editor?.filebrowser;
+
+    if (!browser || typeof browser.open !== "function") {
+      return;
+    }
+
+    const open = browser.open.bind(browser);
+
+    browser.open = (callback, onlyImages) => {
+      if (browser.options?.ajax) {
+        browser.options.ajax.data = {
+          ...instanceData(),
+          type: onlyImages ? "images" : "files",
+        };
+      }
+
+      return open(callback, onlyImages);
+    };
+  };
+
+  const removeFallbackInputListener = (element) => {
+    if (!element || !fallbackInputListener) {
+      return;
+    }
+
+    element.removeEventListener("input", fallbackInputListener);
+    fallbackInputListener = null;
+  };
+
   return {
-    state: options.state,
+    state,
+
     async init() {
-      destroyed = false;
-      this.$watch("state", (value) => {
-        if (editor && editor.value !== (value ?? "")) editor.value = value ?? "";
-      });
-      await loadAsset(options.cdnCss, "style");
-      await loadAsset(options.cdnJs, "script");
-      for (const script of [...options.languageScripts, ...options.pluginScripts]) await loadAsset(script, "script");
-      await new Promise((resolve) => this.$nextTick(resolve));
-      if (destroyed || !this.$refs.editor || !window.Jodit) return;
-      editor = window.Jodit.make(this.$refs.editor, buildConfig());
-      editor.value = this.state ?? "";
-      editor.events.on("change", (value) => {
-        clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => { this.state = value ?? editor?.value ?? ""; }, options.debounce);
-      });
+      isDestroyed = false;
+
+      if (!isWatchingState) {
+        this.$watch("state", (value) => {
+          const normalizedValue = value ?? "";
+
+          if (editor && editor.value !== normalizedValue) {
+            editor.value = normalizedValue;
+
+            return;
+          }
+
+          if (
+            fallbackInputListener &&
+            this.$refs.editor?.value !== normalizedValue
+          ) {
+            this.$refs.editor.value = normalizedValue;
+          }
+        });
+
+        isWatchingState = true;
+      }
+
+      await this.initializeEditor();
     },
-    destroy() {
-      destroyed = true;
+
+    async initializeEditor() {
+      if (isInitializing || isDestroyed) {
+        return;
+      }
+
+      isInitializing = true;
       clearTimeout(syncTimer);
+      removeFallbackInputListener(this.$refs.editor);
+
+      this.$refs.loading.hidden = false;
+      this.$refs.error.hidden = true;
+      this.$refs.editorStage.style.visibility = "hidden";
+      this.$el.setAttribute("aria-busy", "true");
+
+      try {
+        await Promise.all([
+          loadAsset(cdnCss, "style"),
+          loadAsset(cdnJs, "script"),
+        ]);
+
+        for (const script of [...languageScripts, ...pluginScripts]) {
+          await loadAsset(script, "script");
+        }
+
+        await new Promise((resolve) => this.$nextTick(resolve));
+
+        if (isDestroyed || !this.$refs.editor) {
+          return;
+        }
+
+        editor?.destruct();
+        editor = window.Jodit.make(this.$refs.editor, buildConfig());
+
+        if (typeof editor.waitForReady === "function") {
+          await editor.waitForReady();
+        }
+
+        if (isDestroyed) {
+          return;
+        }
+
+        editor.value = this.state ?? "";
+
+        configureFileBrowser();
+
+        editor.events.on("change", (value) => {
+          clearTimeout(syncTimer);
+
+          syncTimer = setTimeout(() => {
+            this.state = value ?? editor?.value ?? "";
+          }, debounce);
+        });
+
+        await waitForNextPaint();
+
+        if (isDestroyed) {
+          return;
+        }
+
+        this.$refs.editorStage.style.visibility = "visible";
+        this.$refs.loading.hidden = true;
+        this.$el.setAttribute("aria-busy", "false");
+      } catch (error) {
+        editor?.destruct();
+        editor = null;
+
+        if (isDestroyed) {
+          return;
+        }
+
+        const fallbackEditor = this.$refs.editor;
+
+        fallbackEditor.value = this.state ?? "";
+        fallbackEditor.style.display = "";
+        fallbackEditor.style.height = "";
+        fallbackEditor.style.minHeight = `${height}px`;
+        fallbackEditor.style.width = "100%";
+
+        fallbackInputListener = (event) => {
+          clearTimeout(syncTimer);
+
+          syncTimer = setTimeout(() => {
+            this.state = event.target.value;
+          }, debounce);
+        };
+
+        fallbackEditor.addEventListener("input", fallbackInputListener);
+        this.$refs.editorStage.style.visibility = "visible";
+        this.$refs.loading.hidden = true;
+        this.$refs.error.hidden = false;
+        this.$el.setAttribute("aria-busy", "false");
+
+        console.error("[laravel-jodit] Editor initialization failed.", error);
+      } finally {
+        isInitializing = false;
+      }
+    },
+
+    destroy() {
+      isDestroyed = true;
+      clearTimeout(syncTimer);
+      removeFallbackInputListener(this.$refs.editor);
       editor?.destruct();
       editor = null;
     },

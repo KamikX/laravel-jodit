@@ -45,6 +45,21 @@ class JoditEditorTest extends TestCase
         $this->assertStringNotContainsString('<script', $view);
     }
 
+    public function test_filament_view_exposes_loading_error_and_retry_states(): void
+    {
+        $view = file_get_contents(
+            dirname(__DIR__, 2).'/resources/views/filament/forms/components/jodit-editor.blade.php',
+        );
+
+        $this->assertIsString($view);
+        $this->assertStringContainsString('x-ref="loading"', $view);
+        $this->assertStringContainsString('x-ref="error"', $view);
+        $this->assertStringContainsString('x-on:click="initializeEditor"', $view);
+        $this->assertStringContainsString("__('jodit::editor.loading')", $view);
+        $this->assertStringContainsString("__('jodit::editor.error')", $view);
+        $this->assertStringContainsString("__('jodit::editor.retry')", $view);
+    }
+
     public function test_filament_field_evaluates_its_configuration(): void
     {
         $field = JoditEditor::make('content')

@@ -1,15 +1,15 @@
 @php
     $statePath = $getStatePath();
-    $height = $field->getHeight() > 0 ? $field->getHeight() : (int) config('jodit.defaults.height', 400);
+    $height = $field->getHeight() > 0 ? $field->getHeight() : (int) config("jodit.defaults.height", 400);
     $hasFileBrowser = $field->hasFileBrowser();
     $connectorUrl = $field->getConnectorUrl();
-    $language = $field->getLanguage() ?? config('jodit.language');
-    $languageScripts = collect(config('jodit.language_scripts', []))->unique()->map(fn (string $script): string => asset($script))->values()->all();
-    $pluginScripts = collect(config('jodit.plugin_scripts', []))->unique()->map(fn (string $script): string => asset($script))->values()->all();
+    $language = $field->getLanguage() ?? config("jodit.language");
+    $languageScripts = collect(config("jodit.language_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all();
+    $pluginScripts = collect(config("jodit.plugin_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all();
 
     if ($hasFileBrowser && $connectorUrl === null) {
         try {
-            $connectorUrl = route(config('jodit.route.name', 'jodit.connector'));
+            $connectorUrl = route(config("jodit.route.name", "jodit.connector"));
         } catch (\InvalidArgumentException) {
             $connectorUrl = null;
         }
@@ -20,6 +20,9 @@
     <div
         wire:ignore
         wire:key="{{ $getLivewireKey() }}"
+        class="jodit-wrapper"
+        style="position: relative; min-height: {{ $height }}px; width: 100%"
+        aria-busy="true"
         x-load
         x-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('jodit-editor', package: 'nasirkhan/laravel-jodit') }}"
         x-data="joditEditor({
@@ -43,15 +46,42 @@
             maxFileSize: @js(config('jodit.max_file_size', 10240)),
         })"
     >
-        <textarea
-            x-ref="editor"
-            id="{{ $getId() }}-jodit-editor"
-            name="{{ $statePath }}"
-            style="min-height: {{ $height }}px; width: 100%"
-            @if ($field->getPlaceholder()) placeholder="{{ $field->getPlaceholder() }}" @endif
-            @if ($field->isRequired()) required @endif
-            @if ($field->isReadOnly()) readonly @endif
-            @if ($field->isDisabled()) disabled @endif
-        >{{ $getState() ?? '' }}</textarea>
+        <div
+            x-ref="loading"
+            role="status"
+            aria-live="polite"
+            style="position: absolute; z-index: 1; inset: 0; display: flex; align-items: center; justify-content: center"
+        >
+            <x-filament::loading-indicator style="height: 2rem; width: 2rem" />
+
+            <span class="fi-sr-only">{{ __('jodit::editor.loading') }}</span>
+        </div>
+
+        <div
+            x-ref="error"
+            role="alert"
+            hidden
+            class="fi-color-danger fi-bg-color-50 fi-text-color-700 dark:fi-bg-color-950 dark:fi-text-color-300"
+            style="margin-bottom: 0.75rem; border-radius: 0.5rem; padding: 0.75rem"
+        >
+            <p>{{ __('jodit::editor.error') }}</p>
+
+            <x-filament::button type="button" color="danger" size="sm" style="margin-top: 0.75rem" x-on:click="initializeEditor">
+                {{ __('jodit::editor.retry') }}
+            </x-filament::button>
+        </div>
+
+        <div x-ref="editorStage" style="min-height: {{ $height }}px; width: 100%; visibility: hidden">
+            <textarea
+                x-ref="editor"
+                id="{{ $getId() }}-jodit-editor"
+                name="{{ $statePath }}"
+                style="min-height: {{ $height }}px; width: 100%"
+                @if ($field->getPlaceholder()) placeholder="{{ $field->getPlaceholder() }}" @endif
+                @if ($field->isRequired()) required @endif
+                @if ($field->isReadOnly()) readonly @endif
+                @if ($field->isDisabled()) disabled @endif
+            >{{ $getState() ?? '' }}</textarea>
+        </div>
     </div>
 </x-dynamic-component>

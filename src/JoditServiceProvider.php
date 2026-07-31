@@ -13,6 +13,7 @@ class JoditServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'jodit');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'jodit');
 
         Blade::componentNamespace('Nasirkhan\\LaravelJodit\\View\\Components', 'jodit');

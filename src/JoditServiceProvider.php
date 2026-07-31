@@ -2,16 +2,29 @@
 
 namespace Nasirkhan\LaravelJodit;
 
+use Filament\Support\Assets\AlpineComponent;
+use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
 class JoditServiceProvider extends ServiceProvider
 {
+    private const FILAMENT_ASSET_PACKAGE = 'nasirkhan/laravel-jodit';
+
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'jodit');
 
         Blade::componentNamespace('Nasirkhan\\LaravelJodit\\View\\Components', 'jodit');
+
+        if (class_exists(FilamentAsset::class) && class_exists(AlpineComponent::class)) {
+            FilamentAsset::register([
+                AlpineComponent::make(
+                    'jodit-editor',
+                    __DIR__.'/../dist/jodit-editor.js',
+                ),
+            ], package: self::FILAMENT_ASSET_PACKAGE);
+        }
 
         if ($this->app->runningInConsole()) {
             $this->publishes([

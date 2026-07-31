@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-assets.js",
+    "build:check": "npm run build && git diff --exit-code -- dist",
+    "test": "node --test tests/JavaScript/*.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.8"
+  }
+}

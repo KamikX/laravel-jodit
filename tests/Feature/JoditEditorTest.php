@@ -2,6 +2,7 @@
 
 namespace Nasirkhan\LaravelJodit\Tests\Feature;
 
+use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Blade;
 use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
 use Nasirkhan\LaravelJodit\Tests\TestCase;
@@ -14,6 +15,34 @@ class JoditEditorTest extends TestCase
 
         $this->assertSame('jodit::filament.forms.components.jodit-editor', $field->getView());
         $this->assertTrue(view()->exists($field->getView()));
+    }
+
+    public function test_filament_alpine_component_is_registered_by_the_package(): void
+    {
+        $source = FilamentAsset::getAlpineComponentSrc(
+            'jodit-editor',
+            package: 'nasirkhan/laravel-jodit',
+        );
+
+        $this->assertStringContainsString(
+            '/js/nasirkhan/laravel-jodit/components/jodit-editor.js',
+            $source,
+        );
+    }
+
+    public function test_filament_view_uses_the_package_alpine_component_and_entangled_state(): void
+    {
+        $view = file_get_contents(
+            dirname(__DIR__, 2).'/resources/views/filament/forms/components/jodit-editor.blade.php',
+        );
+
+        $this->assertIsString($view);
+        $this->assertStringContainsString('wire:ignore', $view);
+        $this->assertStringContainsString('x-load', $view);
+        $this->assertStringContainsString('getAlpineComponentSrc(\'jodit-editor\'', $view);
+        $this->assertStringContainsString('$entangle', $view);
+        $this->assertStringNotContainsString('@stack', $view);
+        $this->assertStringNotContainsString('<script', $view);
     }
 
     public function test_filament_field_evaluates_its_configuration(): void

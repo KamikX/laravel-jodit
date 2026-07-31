@@ -28,8 +28,23 @@ jobs:
           extensions: mbstring, ctype, json, pdo, pdo_sqlite, sqlite3, tokenizer, xml
           coverage: none
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Verify distributable assets
+        run: npm run build:check
+
+      - name: Run JavaScript tests
+        run: npm test
 
       - name: Run Tests
         run: vendor/bin/phpunit

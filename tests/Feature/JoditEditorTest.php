@@ -4,7 +4,10 @@ namespace Nasirkhan\LaravelJodit\Tests\Feature;
 
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\ServiceProvider;
+use Nasirkhan\LaravelJodit\JoditServiceProvider;
 use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
+use Nasirkhan\LaravelJodit\Support\JoditAssets;
 use Nasirkhan\LaravelJodit\Tests\TestCase;
 
 class JoditEditorTest extends TestCase
@@ -41,6 +44,9 @@ class JoditEditorTest extends TestCase
         $this->assertStringContainsString('x-load', $view);
         $this->assertStringContainsString('getAlpineComponentSrc(\'jodit-editor\'', $view);
         $this->assertStringContainsString('$entangle', $view);
+        $this->assertStringContainsString('assets: @js($assets)', $view);
+        $this->assertStringContainsString('languageScripts: @js($languageScripts)', $view);
+        $this->assertStringContainsString('pluginScripts: @js($pluginScripts)', $view);
         $this->assertStringNotContainsString('@stack', $view);
         $this->assertStringNotContainsString('<script', $view);
     }
@@ -58,6 +64,50 @@ class JoditEditorTest extends TestCase
         $this->assertStringContainsString("__('jodit::editor.loading')", $view);
         $this->assertStringContainsString("__('jodit::editor.error')", $view);
         $this->assertStringContainsString("__('jodit::editor.retry')", $view);
+    }
+
+    public function test_local_assets_are_the_default_and_cdn_urls_are_optional(): void
+    {
+        $assets = JoditAssets::configuration();
+
+        $this->assertNull($assets['stylesheet']['cdnUrl']);
+        $this->assertSame([], $assets['jodit']['cdnUrls']);
+        $this->assertSame([], $assets['beautify']['cdnUrls']);
+        $this->assertSame([], $assets['ace']['cdnUrls']);
+        $this->assertStringEndsWith('/vendor/laravel-jodit/jodit.min.js', $assets['jodit']['localUrls'][0]);
+        $this->assertStringEndsWith('/vendor/laravel-jodit/worker-html.js', $assets['aceWorker']['localUrl']);
+    }
+
+    public function test_configured_cdn_urls_are_passed_to_the_browser_loader(): void
+    {
+        config()->set('jodit.cdn_js', 'https://cdn.example.com/jodit.js');
+        config()->set('jodit.beautify_cdn_urls_js', [
+            'https://cdn.example.com/beautify.js',
+            'https://cdn.example.com/beautify-html.js',
+        ]);
+        config()->set('jodit.ace_cdn_urls_js', 'https://cdn.example.com/ace.js');
+
+        $assets = JoditAssets::configuration();
+
+        $this->assertSame(['https://cdn.example.com/jodit.js'], $assets['jodit']['cdnUrls']);
+        $this->assertSame([
+            'https://cdn.example.com/beautify.js',
+            'https://cdn.example.com/beautify-html.js',
+        ], $assets['beautify']['cdnUrls']);
+        $this->assertSame(['https://cdn.example.com/ace.js'], $assets['ace']['cdnUrls']);
+    }
+
+    public function test_package_exposes_all_built_assets_through_the_publish_tag(): void
+    {
+        $paths = ServiceProvider::pathsToPublish(JoditServiceProvider::class, 'jodit-assets');
+
+        $this->assertCount(1, $paths);
+        $this->assertSame(realpath(dirname(__DIR__, 2).'/dist'), realpath(array_key_first($paths)));
+        $this->assertSame(public_path('vendor/laravel-jodit'), array_values($paths)[0]);
+
+        foreach (['jodit.min.js', 'jodit.min.css', 'beautify.min.js', 'ace.min.js', 'worker-html.js', 'laravel-jodit.js'] as $asset) {
+            $this->assertFileExists(dirname(__DIR__, 2).'/dist/'.$asset);
+        }
     }
 
     public function test_filament_field_evaluates_its_configuration(): void
@@ -181,8 +231,8 @@ class JoditEditorTest extends TestCase
             @stack('after-scripts')
         BLADE);
 
-        $joditPosition = strpos($html, config('jodit.cdn_js'));
-        $pluginPosition = strpos($html, asset('js/jodit/plugins/statistics.js'));
+        $joditPosition = strpos($html, $this->jsonUrl(asset('vendor/laravel-jodit/jodit.min.js')));
+        $pluginPosition = strpos($html, $this->jsonUrl(asset('js/jodit/plugins/statistics.js')));
         $editorPosition = strpos($html, 'Jodit.make');
 
         $this->assertNotFalse($joditPosition);
@@ -190,8 +240,7 @@ class JoditEditorTest extends TestCase
         $this->assertNotFalse($editorPosition);
         $this->assertLessThan($pluginPosition, $joditPosition);
         $this->assertLessThan($editorPosition, $pluginPosition);
-        $this->assertSame(1, substr_count($html, asset('js/jodit/plugins/statistics.js')));
-        $this->assertSame(1, substr_count($html, 'https://cdn.example.com/custom-plugin.js'));
+        $this->assertStringContainsString('loadJoditAssets', $html);
     }
 
     public function test_custom_language_scripts_are_loaded_once_before_plugins_and_editor_initialization(): void
@@ -211,9 +260,9 @@ class JoditEditorTest extends TestCase
             @stack('after-scripts')
         BLADE);
 
-        $joditPosition = strpos($html, config('jodit.cdn_js'));
-        $languagePosition = strpos($html, asset('js/jodit/langs/sk_sk.js'));
-        $pluginPosition = strpos($html, asset('js/jodit/plugins/statistics.js'));
+        $joditPosition = strpos($html, $this->jsonUrl(asset('vendor/laravel-jodit/jodit.min.js')));
+        $languagePosition = strpos($html, $this->jsonUrl(asset('js/jodit/langs/sk_sk.js')));
+        $pluginPosition = strpos($html, $this->jsonUrl(asset('js/jodit/plugins/statistics.js')));
         $editorPosition = strpos($html, 'Jodit.make');
 
         $this->assertNotFalse($joditPosition);
@@ -223,8 +272,7 @@ class JoditEditorTest extends TestCase
         $this->assertLessThan($languagePosition, $joditPosition);
         $this->assertLessThan($pluginPosition, $languagePosition);
         $this->assertLessThan($editorPosition, $pluginPosition);
-        $this->assertSame(1, substr_count($html, asset('js/jodit/langs/sk_sk.js')));
-        $this->assertSame(1, substr_count($html, 'https://cdn.example.com/jodit/langs/sk_sk.js'));
+        $this->assertStringContainsString('loadJoditAssets', $html);
     }
 
     public function test_empty_custom_language_scripts_preserve_editor_rendering(): void
@@ -236,8 +284,8 @@ class JoditEditorTest extends TestCase
             @stack('after-scripts')
         BLADE);
 
-        $this->assertStringContainsString(config('jodit.cdn_js'), $html);
-        $this->assertStringContainsString('Jodit.make', $html);
+        $this->assertStringContainsString($this->jsonUrl(asset('vendor/laravel-jodit/jodit.min.js')), $html);
+        $this->assertStringContainsString('window.Jodit.make', $html);
     }
 
     public function test_plugins_can_be_disabled_for_one_editor_instance(): void
@@ -255,5 +303,10 @@ class JoditEditorTest extends TestCase
             'cfg.disablePlugins = DISABLE_PLUGINS;',
             $html,
         );
+    }
+
+    private function jsonUrl(string $url): string
+    {
+        return str_replace('/', '\\/', $url);
     }
 }

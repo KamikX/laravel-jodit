@@ -6,6 +6,7 @@
     $language = $field->getLanguage() ?? config("jodit.language");
     $languageScripts = collect(config("jodit.language_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all();
     $pluginScripts = collect(config("jodit.plugin_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all();
+    $assets = \Nasirkhan\LaravelJodit\Support\JoditAssets::configuration();
 
     if ($hasFileBrowser && $connectorUrl === null) {
         try {
@@ -27,8 +28,7 @@
         x-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('jodit-editor', package: 'nasirkhan/laravel-jodit') }}"
         x-data="joditEditor({
             state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')", isOptimisticallyLive: false) }},
-            cdnCss: @js(config('jodit.cdn_css')),
-            cdnJs: @js(config('jodit.cdn_js')),
+            assets: @js($assets),
             languageScripts: @js($languageScripts),
             pluginScripts: @js($pluginScripts),
             defaults: @js(config('jodit.defaults')),

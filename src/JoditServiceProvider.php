@@ -35,6 +35,10 @@ class JoditServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../resources/views' => resource_path('views/vendor/jodit'),
             ], 'jodit-views');
+
+            $this->publishes([
+                __DIR__.'/../dist' => public_path('vendor/laravel-jodit'),
+            ], 'jodit-assets');
         }
 
         if (config('jodit.route.enabled', true)) {

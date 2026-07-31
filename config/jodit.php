@@ -4,16 +4,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Jodit CDN URLs
+    | Optional CDN Overrides
     |--------------------------------------------------------------------------
     |
-    | The CSS and JS files are served from unpkg by default. Change the URLs
-    | here to pin a different Jodit version or to self-host the assets.
+    | Published local assets are used by default. When a CDN URL is provided,
+    | it is tried first and the package falls back to its local copy on error.
+    | Array values are loaded sequentially in the configured order.
     |
     */
 
-    'cdn_css' => 'https://unpkg.com/jodit@4.1.16/es2021/jodit.min.css',
-    'cdn_js'  => 'https://unpkg.com/jodit@4.1.16/es2021/jodit.min.js',
+    'cdn_css' => null,
+    'cdn_js'  => null,
+
+    'beautify_cdn_urls_js' => [],
+    'ace_cdn_urls_js'      => [],
+    'ace_worker_cdn_url'   => null,
 
     /*
     |--------------------------------------------------------------------------
@@ -139,6 +144,15 @@ return [
         'showXPathInStatusbar' => true,
         'hidePoweredByJodit'   => true,
         'defaultActionOnPaste' => 'insert_clear_html',
+        'beautifyHTML'          => true,
+        'beautifyHTMLCDNUrlsJS' => [],
+        'sourceEditor'          => 'ace',
+        'sourceEditorCDNUrlsJS' => [],
+        'sourceEditorNativeOptions' => [
+            'mode'  => 'ace/mode/html',
+            'theme' => 'ace/theme/idle_fingers',
+            'wrap'  => true,
+        ],
     ],
 
     /*

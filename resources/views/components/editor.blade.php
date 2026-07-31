@@ -13,23 +13,29 @@
     Override stack names in config/jodit.php → assets.styles_stack / assets.scripts_stack
 --}}
 
-{{-- ── Load Jodit CSS once per page ────────────────────────────────── --}}
+@php
+    $joditAssets = \Nasirkhan\LaravelJodit\Support\JoditAssets::configuration();
+    $joditScriptAssets = $joditAssets;
+    $joditScriptAssets['stylesheet'] = [];
+@endphp
+
+{{-- ── Load Jodit CSS in the configured head stack ───────────────── --}}
 @once
     @push(config('jodit.assets.styles_stack', 'after-styles'))
-        <link rel="stylesheet" href="{{ config('jodit.cdn_css') }}" />
+        <link
+            rel="stylesheet"
+            href="{{ $joditAssets['stylesheet']['cdnUrl'] ?: $joditAssets['stylesheet']['localUrl'] }}"
+            @if($joditAssets['stylesheet']['cdnUrl'])
+                onerror="this.onerror=null;this.href='{{ $joditAssets['stylesheet']['localUrl'] }}'"
+            @endif
+        />
     @endpush
 @endonce
 
-{{-- ── Load Jodit, custom languages, and plugins once per page ───── --}}
+{{-- ── Load the package asset loader once per page ───────────────── --}}
 @once
     @push(config('jodit.assets.scripts_stack', 'after-scripts'))
-        <script src="{{ config('jodit.cdn_js') }}"></script>
-        @foreach(array_unique((array) config('jodit.language_scripts', [])) as $languageScript)
-            <script type="module" src="{{ asset($languageScript) }}"></script>
-        @endforeach
-        @foreach(array_unique((array) config('jodit.plugin_scripts', [])) as $pluginScript)
-            <script type="module" src="{{ asset($pluginScript) }}"></script>
-        @endforeach
+        <script src="{{ asset('vendor/laravel-jodit/laravel-jodit.js') }}"></script>
     @endpush
 @endonce
 
@@ -72,6 +78,9 @@
     var INSTANCE_DISK    = @json($resolvedDisk);
     var INSTANCE_DIR     = @json($resolvedDirectory);
     var MAX_FILE_SIZE_KB = @json(config('jodit.max_file_size', 10240));
+    var ASSETS            = @json($joditScriptAssets);
+    var LANGUAGE_SCRIPTS  = @json(collect(config('jodit.language_scripts', []))->unique()->map(fn (string $script): string => asset($script))->values()->all());
+    var PLUGIN_SCRIPTS    = @json(collect(config('jodit.plugin_scripts', []))->unique()->map(fn (string $script): string => asset($script))->values()->all());
 
     // Returns extra data fields to scope requests to this editor instance.
     function instanceData() {
@@ -166,8 +175,18 @@
     // ------------------------------------------------------------------
     // Initialise (or re-initialise) the editor
     // ------------------------------------------------------------------
-    function initEditor() {
-        if (typeof Jodit === 'undefined') return;
+    async function initEditor() {
+        if (!window.LaravelJodit) return;
+
+        try {
+            await window.LaravelJodit.loadJoditAssets(Object.assign({}, ASSETS, {
+                languageScripts: LANGUAGE_SCRIPTS,
+                pluginScripts: PLUGIN_SCRIPTS,
+            }));
+        } catch (error) {
+            console.error('[laravel-jodit] Editor initialization failed.', error);
+            return;
+        }
 
         var el = document.getElementById(EDITOR_ID);
         if (!el) return;
@@ -179,7 +198,7 @@
 
         var metaEl    = document.querySelector('meta[name="csrf-token"]');
         var csrfToken = metaEl ? metaEl.getAttribute('content') : '';
-        var editor    = Jodit.make(el, buildConfig(csrfToken));
+        var editor    = window.Jodit.make(el, buildConfig(csrfToken));
 
         // Patch the filebrowser's open() so each invocation tells the backend
         // whether it was triggered from the image button (type=images) or the

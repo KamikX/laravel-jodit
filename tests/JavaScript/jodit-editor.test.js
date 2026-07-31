@@ -1,8 +1,138 @@
 import assert from "node:assert/strict";
-import { stat } from "node:fs/promises";
 import test from "node:test";
 
-test("the Filament Alpine component is included in the distributable build", async () => {
-  const metadata = await stat(new URL("../../dist/jodit-editor.js", import.meta.url));
-  assert.ok(metadata.size > 0);
+const appendedAssets = [];
+const aceModuleUrls = [];
+
+global.document = {
+  baseURI: "https://example.test/admin",
+  createElement(tagName) {
+    const listeners = {};
+
+    return {
+      tagName,
+      dataset: {},
+      addEventListener(event, callback) {
+        listeners[event] = callback;
+      },
+      dispatch(event) {
+        listeners[event]?.();
+      },
+    };
+  },
+  head: {
+    append(element) {
+      const url = element.src ?? element.href;
+
+      appendedAssets.push({
+        tagName: element.tagName,
+        type: element.type ?? null,
+        url,
+      });
+
+      queueMicrotask(() => {
+        if (url.includes("unavailable")) {
+          element.dispatch("error");
+
+          return;
+        }
+
+        if (url.endsWith("/local/jodit.js")) {
+          global.window.Jodit = {};
+        }
+
+        if (url.endsWith("/local/beautify.js")) {
+          global.window.html_beautify = () => {};
+        }
+
+        if (url.endsWith("/cdn/ace.js")) {
+          global.window.ace = {
+            config: {
+              setModuleUrl(module, workerUrl) {
+                aceModuleUrls.push({ module, workerUrl });
+              },
+            },
+          };
+        }
+
+        element.dispatch("load");
+      });
+    },
+  },
+};
+
+global.window = {};
+global.fetch = async () => {
+  throw new Error("CDN worker unavailable");
+};
+
+const { loadJoditAssets } =
+  await import("../../resources/js/asset-loader.js");
+
+test("prefers CDN assets, falls back locally, preserves order, and deduplicates", async () => {
+  const assets = {
+    stylesheet: {
+      cdnUrl: "/unavailable/jodit.css",
+      localUrl: "/local/jodit.css",
+    },
+    jodit: {
+      cdnUrls: ["/unavailable/jodit.js"],
+      localUrls: ["/local/jodit.js"],
+    },
+    beautify: {
+      cdnUrls: ["/unavailable/beautify.js"],
+      localUrls: ["/local/beautify.js"],
+    },
+    ace: {
+      cdnUrls: ["/cdn/ace.js"],
+      localUrls: ["/local/ace.js"],
+    },
+    aceWorker: {
+      cdnUrl: "/unavailable/worker-html.js",
+      localUrl: "/local/worker-html.js",
+    },
+    languageScripts: ["/sk_sk.js"],
+    pluginScripts: ["/visual-blocks.js", "/custom-layouts.js"],
+  };
+
+  await Promise.all([loadJoditAssets(assets), loadJoditAssets(assets)]);
+
+  const urls = appendedAssets.map(({ url }) => url);
+
+  assert.ok(
+    urls.indexOf("https://example.test/unavailable/jodit.js") <
+      urls.indexOf("https://example.test/local/jodit.js"),
+  );
+  assert.ok(
+    urls.indexOf("https://example.test/local/jodit.js") <
+      urls.indexOf("https://example.test/unavailable/beautify.js"),
+  );
+  assert.ok(
+    urls.indexOf("https://example.test/local/beautify.js") <
+      urls.indexOf("https://example.test/cdn/ace.js"),
+  );
+  assert.ok(
+    urls.indexOf("https://example.test/cdn/ace.js") <
+      urls.indexOf("https://example.test/sk_sk.js"),
+  );
+  assert.ok(
+    urls.indexOf("https://example.test/sk_sk.js") <
+      urls.indexOf("https://example.test/visual-blocks.js"),
+  );
+  assert.equal(
+    urls.filter((url) => url.endsWith("/local/ace.js")).length,
+    0,
+  );
+  assert.deepEqual(aceModuleUrls, [
+    {
+      module: "ace/mode/html_worker",
+      workerUrl: "https://example.test/local/worker-html.js",
+    },
+  ]);
+
+  const assetCount = appendedAssets.length;
+
+  await loadJoditAssets(assets);
+
+  assert.equal(appendedAssets.length, assetCount);
 });

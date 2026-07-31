@@ -36,7 +36,7 @@ Packagist: [nasirkhan/laravel-jodit](https://packagist.org/packages/nasirkhan/la
 - **One Blade component** — `<x-jodit::editor name="content" />` covers all use cases
 - **Livewire-ready** — pass `wire-model` and the editor syncs with your Livewire component
 - **File browser + uploads** — bundled connector controller; configurable storage disk and path
-- **CDN assets** — loads Jodit CSS/JS from unpkg; no build step required
+- **Local assets by default** — ships Jodit, js-beautify, and Ace; optional CDN URLs use an automatic local fallback
 - **Fully configurable** — publish the config to override defaults, CDN URLs, middleware, etc.
 - **Flexible toolbar buttons** — supports named profiles, custom button arrays, separators, and dropdown-friendly controls like `align`
 
@@ -52,7 +52,14 @@ Packagist: [nasirkhan/laravel-jodit](https://packagist.org/packages/nasirkhan/la
 composer require nasirkhan/laravel-jodit
 ```
 
-The service provider is auto-discovered. Optionally publish the config:
+The service provider is auto-discovered. Publish the pre-built browser assets:
+
+```bash
+php artisan vendor:publish --tag=jodit-assets --force
+```
+
+No Node.js or Vite build is required in the consuming Laravel application.
+Optionally publish the config:
 
 ```bash
 php artisan vendor:publish --tag=jodit-config
@@ -300,9 +307,15 @@ JoditEditor::make('content')
 // config/jodit.php (after publishing)
 
 return [
-    // Jodit CDN URLs — change the version or point to a custom build
-    'cdn_css' => 'https://unpkg.com/jodit@4.1.16/es2021/jodit.min.css',
-    'cdn_js'  => 'https://unpkg.com/jodit@4.1.16/es2021/jodit.min.js',
+    // Local published assets are used when these optional overrides are empty.
+    // A configured CDN is tried first and falls back to the local build on error.
+    'cdn_css' => null,
+    'cdn_js'  => null,
+
+    // Each list is loaded in order and must expose the corresponding browser global.
+    'beautify_cdn_urls_js' => [], // window.html_beautify
+    'ace_cdn_urls_js'      => [], // window.ace
+    'ace_worker_cdn_url'   => null,
 
     // Custom languages, loaded once after Jodit and before custom plugins
     'language_scripts' => [
@@ -349,6 +362,8 @@ return [
         'showWordsCounter'     => false,
         'showXPathInStatusbar' => false,
         'defaultActionOnPaste' => 'insert_clear_html',
+        'beautifyHTML'          => true,
+        'sourceEditor'          => 'ace',
     ],
 
     // Default toolbar buttons
@@ -362,6 +377,16 @@ return [
     ],
 ];
 ```
+
+After upgrading the package, republish the versioned local assets:
+
+```bash
+php artisan vendor:publish --tag=jodit-assets --force
+```
+
+Applications with an older published `config/jodit.php` keep their existing
+unpkg URLs and therefore continue to prefer the CDN. Set `cdn_css` and `cdn_js`
+to `null` to switch them to the bundled local files.
 
 ### Dynamic configuration with Vite assets
 

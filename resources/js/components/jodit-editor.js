@@ -1,34 +1,4 @@
-const loadedScripts = new Map();
-const loadedStyles = new Map();
-
-function loadAsset(url, type) {
-  if (!url) return Promise.resolve();
-
-  const assets = type === "style" ? loadedStyles : loadedScripts;
-  if (assets.has(url)) return assets.get(url);
-
-  const promise = new Promise((resolve, reject) => {
-    const element = document.createElement(type === "style" ? "link" : "script");
-
-    if (type === "style") {
-      element.rel = "stylesheet";
-      element.href = url;
-    } else {
-      element.src = url;
-      element.async = false;
-    }
-
-    element.addEventListener("load", resolve, { once: true });
-    element.addEventListener("error", reject, { once: true });
-    document.head.append(element);
-  }).catch((error) => {
-    assets.delete(url);
-    throw error;
-  });
-
-  assets.set(url, promise);
-  return promise;
-}
+import { loadJoditAssets } from "../asset-loader.js";
 
 function waitForNextPaint() {
   return new Promise((resolve) => {
@@ -38,8 +8,7 @@ function waitForNextPaint() {
 
 export default function joditEditor({
   state,
-  cdnCss,
-  cdnJs,
+  assets,
   languageScripts,
   pluginScripts,
   defaults,
@@ -244,14 +213,11 @@ export default function joditEditor({
       this.$el.setAttribute("aria-busy", "true");
 
       try {
-        await Promise.all([
-          loadAsset(cdnCss, "style"),
-          loadAsset(cdnJs, "script"),
-        ]);
-
-        for (const script of [...languageScripts, ...pluginScripts]) {
-          await loadAsset(script, "script");
-        }
+        await loadJoditAssets({
+          ...assets,
+          languageScripts,
+          pluginScripts,
+        });
 
         await new Promise((resolve) => this.$nextTick(resolve));
 

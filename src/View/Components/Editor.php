@@ -11,7 +11,9 @@ class Editor extends Component
 
     public readonly ?string $connectorUrl;
 
-    public readonly int $resolvedHeight;
+    public readonly int|string $resolvedHeight;
+
+    public readonly int $resolvedMinimumHeight;
 
     public readonly array $resolvedButtons;
 
@@ -24,19 +26,20 @@ class Editor extends Component
     public readonly ?string $resolvedDirectory;
 
     /**
-     * @param string            $name         textarea name attribute (required)
-     * @param string|null       $value        initial HTML content
-     * @param string|null       $id           custom HTML id; defaults to jodit_{name}
-     * @param string|null       $placeholder  textarea placeholder text
-     * @param string            $class        extra CSS classes on the textarea element
-     * @param int               $height       editor height in px (0 = use config default)
-     * @param bool              $fileBrowser  enable file browser / uploader
-     * @param string|null       $connectorUrl override connector endpoint URL
-     * @param string|null       $wireModel    Livewire model property name for two-way sync
-     * @param bool              $required     add required attribute to textarea
-     * @param string|array|null $buttons      toolbar buttons — array, JSON string, or PHP-style string (null = config default)
-     * @param int               $debounce     Livewire sync debounce in milliseconds
-     * @param string|array|null $disablePlugins plugins disabled only for this editor instance
+     * @param  string  $name  textarea name attribute (required)
+     * @param  string|null  $value  initial HTML content
+     * @param  string|null  $id  custom HTML id; defaults to jodit_{name}
+     * @param  string|null  $placeholder  textarea placeholder text
+     * @param  string  $class  extra CSS classes on the textarea element
+     * @param  int|string  $height  editor height in px or "auto" (0 = use config default)
+     * @param  bool  $fileBrowser  enable file browser / uploader
+     * @param  string|null  $connectorUrl  override connector endpoint URL
+     * @param  string|null  $wireModel  Livewire model property name for two-way sync
+     * @param  bool  $required  add required attribute to textarea
+     * @param  string|array|null  $buttons  toolbar buttons — array, JSON string, or PHP-style string (null = config default)
+     * @param  int  $debounce  Livewire sync debounce in milliseconds
+     * @param  string|array|null  $disablePlugins  plugins disabled only for this editor instance
+     * @param  string|array|null  $extraButtons  toolbar buttons appended to the resolved buttons or profile
      */
     public function __construct(
         public readonly string $name,
@@ -44,7 +47,7 @@ class Editor extends Component
         public readonly ?string $id = null,
         public readonly ?string $placeholder = null,
         public readonly string $class = '',
-        public readonly int $height = 0,
+        public readonly int|string $height = 0,
         public readonly bool $fileBrowser = true,
         ?string $connectorUrl = null,
         public readonly ?string $wireModel = null,
@@ -61,7 +64,12 @@ class Editor extends Component
         public readonly string|array|null $extraButtons = null,
     ) {
         $this->editorId = $id ?? 'jodit_'.preg_replace('/[^a-z0-9]/i', '_', $name);
-        $this->resolvedHeight = $height > 0 ? $height : (int) config('jodit.defaults.height', 400);
+        $this->resolvedHeight = $height !== 0 && $height !== '0'
+            ? $height
+            : config('jodit.defaults.height', 'auto');
+        $this->resolvedMinimumHeight = is_numeric($this->resolvedHeight) && (int) $this->resolvedHeight > 0
+            ? (int) $this->resolvedHeight
+            : max((int) config('jodit.defaults.minHeight', 200), 1);
         $this->resolvedButtons = array_merge(
             self::parseButtons($buttons, $profile),
             $extraButtons === null ? [] : self::parseList($extraButtons),
@@ -99,8 +107,7 @@ class Editor extends Component
      * When $buttons is null, tries a named profile then falls back to
      * the 'buttons' config array.
      *
-     * @param string|null $profile named profile key from config('jodit.profiles')
-     *
+     * @param  string|null  $profile  named profile key from config('jodit.profiles')
      * @return array<int, string>
      */
     private static function parseButtons(string|array|null $buttons, ?string $profile = null): array

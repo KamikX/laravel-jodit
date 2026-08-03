@@ -21,32 +21,32 @@ class JoditEditor extends Field
 
     protected string $view = 'jodit::filament.forms.components.jodit-editor';
 
-    protected string | array | Closure | null $buttons = null;
+    protected string|array|Closure|null $buttons = null;
 
     /**
      * @var array<int, string | array | Closure | null>
      */
     protected array $extraButtons = [];
 
-    protected string | Closure | null $connectorUrl = null;
+    protected string|Closure|null $connectorUrl = null;
 
-    protected int | string | Closure | null $editorDebounce = 300;
+    protected int|string|Closure|null $editorDebounce = 300;
 
-    protected string | Closure | null $directory = null;
+    protected string|Closure|null $directory = null;
 
-    protected string | Closure | null $disk = null;
+    protected string|Closure|null $disk = null;
 
-    protected string | array | Closure | null $disabledPlugins = null;
+    protected string|array|Closure|null $disabledPlugins = null;
 
-    protected bool | Closure $fileBrowser = true;
+    protected bool|Closure $fileBrowser = true;
 
-    protected int | Closure $height = 0;
+    protected int|string|Closure $height = 0;
 
-    protected string | Closure | null $language = null;
+    protected string|Closure|null $language = null;
 
-    protected string | Closure | null $profile = null;
+    protected string|Closure|null $profile = null;
 
-    public function buttons(string | array | Closure | null $buttons): static
+    public function buttons(string|array|Closure|null $buttons): static
     {
         $this->buttons = $buttons;
 
@@ -115,7 +115,7 @@ class JoditEditor extends Field
     /**
      * @return array<int, string>
      */
-    private function parseButtons(string | array $buttons): array
+    private function parseButtons(string|array $buttons): array
     {
         if (is_array($buttons)) {
             return $buttons;
@@ -134,7 +134,7 @@ class JoditEditor extends Field
         return array_values(array_filter(array_map('trim', explode(',', $buttons))));
     }
 
-    public function connectorUrl(string | Closure | null $connectorUrl): static
+    public function connectorUrl(string|Closure|null $connectorUrl): static
     {
         $this->connectorUrl = $connectorUrl;
 
@@ -146,7 +146,7 @@ class JoditEditor extends Field
         return $this->evaluate($this->connectorUrl);
     }
 
-    public function debounce(int | string | Closure | null $delay = 500): static
+    public function debounce(int|string|Closure|null $delay = 500): static
     {
         $this->editorDebounce = $delay;
 
@@ -176,7 +176,7 @@ class JoditEditor extends Field
         return (int) preg_replace('/[^0-9]/', '', (string) $debounce);
     }
 
-    public function directory(string | Closure | null $directory): static
+    public function directory(string|Closure|null $directory): static
     {
         $this->directory = $directory;
 
@@ -188,7 +188,7 @@ class JoditEditor extends Field
         return $this->evaluate($this->directory);
     }
 
-    public function disk(string | Closure | null $disk): static
+    public function disk(string|Closure|null $disk): static
     {
         $this->disk = $disk;
 
@@ -200,7 +200,7 @@ class JoditEditor extends Field
         return $this->evaluate($this->disk);
     }
 
-    public function disablePlugins(string | array | Closure | null $plugins): static
+    public function disablePlugins(string|array|Closure|null $plugins): static
     {
         $this->disabledPlugins = $plugins;
 
@@ -210,12 +210,12 @@ class JoditEditor extends Field
     /**
      * @return array<int, string> | string | null
      */
-    public function getDisabledPlugins(): array | string | null
+    public function getDisabledPlugins(): array|string|null
     {
         return $this->evaluate($this->disabledPlugins);
     }
 
-    public function fileBrowser(bool | Closure $fileBrowser = true): static
+    public function fileBrowser(bool|Closure $fileBrowser = true): static
     {
         $this->fileBrowser = $fileBrowser;
 
@@ -227,19 +227,19 @@ class JoditEditor extends Field
         return (bool) $this->evaluate($this->fileBrowser);
     }
 
-    public function height(int | Closure $height): static
+    public function height(int|string|Closure $height): static
     {
         $this->height = $height;
 
         return $this;
     }
 
-    public function getHeight(): int
+    public function getHeight(): int|string
     {
-        return (int) $this->evaluate($this->height);
+        return $this->evaluate($this->height);
     }
 
-    public function language(string | Closure | null $language): static
+    public function language(string|Closure|null $language): static
     {
         $this->language = $language;
 
@@ -251,7 +251,7 @@ class JoditEditor extends Field
         return $this->evaluate($this->language);
     }
 
-    public function profile(string | Closure | null $profile): static
+    public function profile(string|Closure|null $profile): static
     {
         $this->profile = $profile;
 

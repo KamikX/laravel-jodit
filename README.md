@@ -114,7 +114,20 @@ Inside a Livewire component the wrapper is automatically set to `wire:ignore` so
 <x-jodit::editor name="excerpt" :file-browser="false" />
 ```
 
-**Custom height and connector URL**
+**Autosize (default), custom height, and connector URL**
+
+Jodit grows with its content by default. No height option is required:
+
+```blade
+<x-jodit::editor name="body" />
+```
+
+For a global setting, keep `'defaults.height' => 'auto'` in `config/jodit.php`.
+You may also set `'defaults.minHeight' => 300` to change the initial minimum
+height without disabling autosize.
+
+Set a fixed height for one editor when needed:
+
 ```blade
 <x-jodit::editor
     name="body"
@@ -164,7 +177,7 @@ remain available without Filament.
 | `value` | string | `''` | Initial HTML content |
 | `placeholder` | string | `null` | Textarea placeholder |
 | `class` | string | `''` | Extra CSS classes on the textarea |
-| `height` | int | config default (400) | Editor height in pixels |
+| `height` | int\|string | config default (`auto`) | Editor height in pixels or `auto` |
 | `file-browser` | bool | `true` | Enable Jodit file browser / uploader |
 | `connector-url` | string | auto from config | Override the connector endpoint URL |
 | `wire-model` | string | `null` | Livewire model property to keep in sync |
@@ -374,7 +387,7 @@ return [
 
     // Default editor options (passed directly to Jodit)
     'defaults' => [
-        'height'               => 400,
+        'height'               => 'auto',
         'toolbarSticky'        => true,
         'toolbarButtonSize'    => 'large',
         'showCharsCounter'     => false,

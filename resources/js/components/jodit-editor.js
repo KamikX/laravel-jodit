@@ -15,6 +15,7 @@ export default function joditEditor({
   defaults,
   atomicOptions,
   height,
+  minimumHeight,
   fileBrowser,
   connectorUrl,
   buttons,
@@ -276,7 +277,7 @@ export default function joditEditor({
         fallbackEditor.value = this.state ?? "";
         fallbackEditor.style.display = "";
         fallbackEditor.style.height = "";
-        fallbackEditor.style.minHeight = `${height}px`;
+        fallbackEditor.style.minHeight = `${minimumHeight}px`;
         fallbackEditor.style.width = "100%";
 
         fallbackInputListener = (event) => {

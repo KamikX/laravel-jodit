@@ -157,11 +157,11 @@ return [
     */
 
     'defaults' => [
-        'height'               => 400,
-        'toolbarSticky'        => true,
-        'toolbarButtonSize'    => 'middle',
-        'showCharsCounter'     => true,
-        'showWordsCounter'     => true,
+        'height' => 'auto',
+        'toolbarSticky' => true,
+        'toolbarButtonSize' => 'middle',
+        'showCharsCounter' => true,
+        'showWordsCounter' => true,
         'showXPathInStatusbar' => true,
         'hidePoweredByJodit'   => true,
         'defaultActionOnPaste' => 'insert_clear_html',

@@ -26,7 +26,7 @@ class JoditEditor extends Field
     /**
      * @var array<int, string | array | Closure | null>
      */
-    protected array $appendedButtons = [];
+    protected array $extraButtons = [];
 
     protected string | Closure | null $connectorUrl = null;
 
@@ -53,10 +53,10 @@ class JoditEditor extends Field
         return $this;
     }
 
-    public function appendButtons(string | array | Closure | null $buttons): static
+    public function extraButtons(string|array|Closure|null $buttons): static
     {
         if ($buttons !== null) {
-            $this->appendedButtons[] = $buttons;
+            $this->extraButtons[] = $buttons;
         }
 
         return $this;
@@ -65,38 +65,38 @@ class JoditEditor extends Field
     /**
      * @return array<int, string> | string
      */
-    public function getButtons(): array | string
+    public function getButtons(): array|string
     {
         $buttons = $this->evaluate($this->buttons);
-        $appendedButtons = [];
+        $extraButtons = [];
 
-        foreach ($this->appendedButtons as $buttonsToAppend) {
+        foreach ($this->extraButtons as $buttonsToAppend) {
             $resolvedButtons = $this->evaluate($buttonsToAppend);
 
             if ($resolvedButtons === null) {
                 continue;
             }
 
-            $appendedButtons = array_merge(
-                $appendedButtons,
+            $extraButtons = array_merge(
+                $extraButtons,
                 $this->parseButtons($resolvedButtons),
             );
         }
 
-        if ($appendedButtons === []) {
+        if ($extraButtons === []) {
             return $buttons ?? $this->resolveBaseButtons(null);
         }
 
         return array_merge(
             $this->resolveBaseButtons($buttons),
-            $appendedButtons,
+            $extraButtons,
         );
     }
 
     /**
      * @return array<int, string>
      */
-    private function resolveBaseButtons(string | array | null $buttons): array
+    private function resolveBaseButtons(string|array|null $buttons): array
     {
         if ($buttons !== null) {
             return $this->parseButtons($buttons);

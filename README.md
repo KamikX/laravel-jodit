@@ -139,14 +139,14 @@ use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
 
 JoditEditor::make('content')
     ->profile('simple')
-    ->appendButtons('visualBlocks')
+    ->extraButtons('visualBlocks')
     ->fileBrowser(true)
     ->height(800)
     ->columnSpanFull()
     ->required();
 ```
 
-Use `appendButtons()` to add one or more toolbar buttons without replacing the
+Use `extraButtons()` to add one or more toolbar buttons without replacing the
 selected or default profile. Multiple calls are appended in order.
 
 Using `JoditEditor` without `filament/forms` installed throws a descriptive
@@ -170,6 +170,7 @@ remain available without Filament.
 | `wire-model` | string | `null` | Livewire model property to keep in sync |
 | `required` | bool | `false` | Add `required` attribute to the textarea |
 | `buttons` | array\|string | config default | Custom toolbar button list (see [Buttons Reference](#buttons-reference)) |
+| `extra-buttons` | array\|string | `null` | Toolbar buttons appended to the explicit buttons or selected/default profile |
 | `debounce` | int | `300` | Livewire sync debounce in milliseconds |
 | `disable-plugins` | array\|string | `null` | Plugin names disabled only for this editor instance |
 | `language` | string | config default | Jodit UI language registered by Jodit or a custom language script |
@@ -187,6 +188,12 @@ You can pass the `buttons` prop as a **PHP array** (`:buttons=`), a **JSON strin
 
 {{-- JSON string --}}
 <x-jodit::editor name="content" buttons='["bold", "italic", "underline", "|", "link", "image"]' />
+```
+
+Use `extra-buttons` to extend the explicit button list or selected/default profile:
+
+```blade
+<x-jodit::editor name="content" profile="simple" :extra-buttons="['visualBlocks']" />
 ```
 
 ### Common toolbar examples

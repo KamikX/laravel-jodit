@@ -58,10 +58,14 @@ class Editor extends Component
         public readonly bool $disabled = false,
         public readonly ?string $language = null,
         public readonly string|array|null $disablePlugins = null,
+        public readonly string|array|null $extraButtons = null,
     ) {
         $this->editorId = $id ?? 'jodit_'.preg_replace('/[^a-z0-9]/i', '_', $name);
         $this->resolvedHeight = $height > 0 ? $height : (int) config('jodit.defaults.height', 400);
-        $this->resolvedButtons = self::parseButtons($buttons, $profile);
+        $this->resolvedButtons = array_merge(
+            self::parseButtons($buttons, $profile),
+            $extraButtons === null ? [] : self::parseList($extraButtons),
+        );
         $this->resolvedDisablePlugins = $disablePlugins === null
             ? null
             : self::parseList($disablePlugins);

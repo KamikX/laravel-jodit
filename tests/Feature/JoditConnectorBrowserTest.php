@@ -48,8 +48,8 @@ class JoditConnectorBrowserTest extends TestCase
             '/cfg\.filebrowser\s*=\s*\{\s*isSuccess:\s*function.*?getMessage:\s*function.*?ajax:\s*\{/s',
             $html,
         );
-        $this->assertDoesNotMatchRegularExpression(
-            '/ajax:\s*\{.*?isSuccess:\s*function.*?getMessage:\s*function/s',
+        $this->assertMatchesRegularExpression(
+            '/ajax:\s*\{\s*url:.*?headers:.*?data:.*?\},\s*uploader:\s*\{.*?isSuccess:\s*function/s',
             $html,
         );
     }

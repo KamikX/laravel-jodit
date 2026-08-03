@@ -13,6 +13,10 @@
     $languageScripts = collect(config("jodit.language_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all();
     $pluginScripts = collect(config("jodit.plugin_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all();
     $assets = \Nasirkhan\LaravelJodit\Support\JoditAssets::configuration();
+    $allowedMimes = config(
+        "jodit.allowed_mimes",
+        "jpeg,jpg,png,webp,avif,pdf,doc,docx,xls,xlsx,zip,txt",
+    );
 
     if ($hasFileBrowser && $connectorUrl === null) {
         try {
@@ -52,6 +56,7 @@
             disk: @js($field->getDisk()),
             directory: @js($field->getDirectory()),
             maxFileSize: @js(config('jodit.max_file_size', 10240)),
+            allowedMimes: @js($allowedMimes),
         })"
     >
         <div

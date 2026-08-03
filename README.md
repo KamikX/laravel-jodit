@@ -383,7 +383,7 @@ return [
 
     // Upload constraints
     'max_file_size'  => 10240,   // kilobytes
-    'allowed_mimes'  => 'jpeg,jpg,png,gif,webp,svg,pdf,doc,docx,xls,xlsx,zip,txt',
+    'allowed_mimes'  => 'jpeg,jpg,png,gif,webp,avif,svg,pdf,doc,docx,xls,xlsx,zip,txt',
 
     // Default editor options (passed directly to Jodit)
     'defaults' => [

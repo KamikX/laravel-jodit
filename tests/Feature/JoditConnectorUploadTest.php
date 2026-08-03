@@ -61,6 +61,28 @@ class JoditConnectorUploadTest extends TestCase
         $this->assertNotEmpty($response->json('data.files'));
     }
 
+    public function test_upload_succeeds_with_valid_avif_image(): void
+    {
+        config(['jodit.allowed_mimes' => 'avif']);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'jodit_avif_');
+        file_put_contents(
+            $tmpFile,
+            hex2bin('00000020667479706176696600000000617669666d6966310000000000000000'),
+        );
+        $file = new UploadedFile($tmpFile, 'photo.avif', 'image/avif', null, true);
+
+        $response = $this->actingAs($this->user)
+            ->post(route('jodit.connector'), [
+                'action' => 'upload',
+                'files'  => [$file],
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson(['success' => true]);
+        $this->assertTrue($response->json('data.isImages.0'));
+    }
+
     public function test_upload_returns_expected_json_structure(): void
     {
         $this->actingAs($this->user)

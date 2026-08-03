@@ -1,5 +1,9 @@
 import { loadJoditAssets } from "../asset-loader.js";
 import { applyAtomicOptions } from "../atomic-options.js";
+import {
+  createUploadGuard,
+  restrictUploaderInputs,
+} from "../upload-validation.js";
 
 function waitForNextPaint() {
   return new Promise((resolve) => {
@@ -27,6 +31,7 @@ export default function joditEditor({
   disk,
   directory,
   maxFileSize,
+  allowedMimes,
 }) {
   let editor = null;
   let syncTimer = null;
@@ -34,6 +39,7 @@ export default function joditEditor({
   let isInitializing = false;
   let isDestroyed = false;
   let isWatchingState = false;
+  const uploadGuard = createUploadGuard({ allowedMimes, maxFileSize });
 
   const instanceData = () => {
     const data = {};
@@ -86,20 +92,21 @@ export default function joditEditor({
         url: `${connectorUrl}?action=upload`,
         headers: { "X-CSRF-TOKEN": csrfToken },
         data: instanceData(),
-        validate(file) {
-          if (file.size > maxFileSize * 1024) {
-            return `File is too large. Maximum allowed size is ${maxFileSize} KB.`;
-          }
-
-          return true;
+        buildData: uploadGuard.buildData,
+        error(error) {
+          this.j.message.error(error.message, 4000);
         },
         isSuccess(response) {
-          return Boolean(response.success);
+          return response === undefined || Boolean(response.success);
         },
         getMessage(response) {
-          return response.message || "";
+          return response?.message || "";
         },
         process(response) {
+          if (response === undefined) {
+            return { files: [], baseurl: "", isImages: [] };
+          }
+
           return {
             files: response.data.files,
             baseurl: response.data.baseurl,
@@ -127,12 +134,29 @@ export default function joditEditor({
           url: `${connectorUrl}?action=upload`,
           headers: { "X-CSRF-TOKEN": csrfToken },
           data: instanceData(),
-          validate(file) {
-            if (file.size > maxFileSize * 1024) {
-              return `File is too large. Maximum allowed size is ${maxFileSize} KB.`;
+          buildData: uploadGuard.buildData,
+          error(error) {
+            this.j.message.error(error.message, 4000);
+          },
+          isSuccess(response) {
+            return response === undefined || Boolean(response.success);
+          },
+          getMessage(response) {
+            return response?.message || "";
+          },
+          process(response) {
+            if (response === undefined) {
+              return { files: [], baseurl: "", isImages: [] };
             }
 
-            return true;
+            return {
+              files: response.data.files,
+              baseurl: response.data.baseurl,
+              newfilename: response.data.newfilename,
+              isImages: response.data.isImages,
+              error: response.success ? 0 : 1,
+              msg: response.message || "",
+            };
           },
         },
       };
@@ -151,6 +175,13 @@ export default function joditEditor({
     if (!browser || typeof browser.open !== "function") {
       return;
     }
+
+    restrictUploaderInputs(editor?.uploader, uploadGuard.allowedExtensions);
+    restrictUploaderInputs(
+      browser.uploader,
+      uploadGuard.allowedExtensions,
+      browser.browser,
+    );
 
     const open = browser.open.bind(browser);
 

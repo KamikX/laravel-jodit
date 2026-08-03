@@ -17,6 +17,10 @@
     $joditAssets = \Nasirkhan\LaravelJodit\Support\JoditAssets::configuration();
     $joditScriptAssets = $joditAssets;
     $joditScriptAssets["stylesheet"] = [];
+    $allowedMimes = config(
+        "jodit.allowed_mimes",
+        "jpeg,jpg,png,webp,avif,pdf,doc,docx,xls,xlsx,zip,txt",
+    );
 @endphp
 
 {{-- ── Load Jodit CSS in the configured head stack ───────────────── --}}
@@ -163,6 +167,7 @@
             var INSTANCE_DISK = @json ($resolvedDisk);
             var INSTANCE_DIR = @json ($resolvedDirectory);
             var MAX_FILE_SIZE_KB = @json (config("jodit.max_file_size", 10240));
+            var ALLOWED_MIMES = @json ($allowedMimes);
             var ASSETS = @json ($joditScriptAssets);
             var LANGUAGE_SCRIPTS = @json (collect(config("jodit.language_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all());
             var PLUGIN_SCRIPTS = @json (collect(config("jodit.plugin_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all());
@@ -183,6 +188,10 @@
             // Build the Jodit config object
             // ------------------------------------------------------------------
             function buildConfig(csrfToken) {
+                var uploadGuard = window.LaravelJodit.createUploadGuard({
+                    allowedMimes: ALLOWED_MIMES,
+                    maxFileSize: MAX_FILE_SIZE_KB,
+                });
                 var cfg = Object.assign({}, DEFAULTS, {
                     height: HEIGHT,
                     buttons: BUTTONS,
@@ -208,19 +217,21 @@
                             url: CONNECTOR + "?action=upload",
                             headers: { "X-CSRF-TOKEN": csrfToken },
                             data: instanceData(),
-                            validate: function (file) {
-                                if (file.size > MAX_FILE_SIZE_KB * 1024) {
-                                    return "File is too large. Maximum allowed size is " + MAX_FILE_SIZE_KB + " KB.";
-                                }
-                                return true;
+                            buildData: uploadGuard.buildData,
+                            error: function (uploadError) {
+                                this.j.message.error(uploadError.message, 4000);
                             },
                             isSuccess: function (r) {
-                                return !!r.success;
+                                return r === undefined || !!r.success;
                             },
                             getMessage: function (r) {
-                                return r.message || "";
+                                return (r && r.message) || "";
                             },
                             process: function (r) {
+                                if (r === undefined) {
+                                    return { files: [], baseurl: "", isImages: [] };
+                                }
+
                                 return {
                                     files: r.data.files,
                                     baseurl: r.data.baseurl,
@@ -248,11 +259,29 @@
                                 url: CONNECTOR + "?action=upload",
                                 headers: { "X-CSRF-TOKEN": csrfToken },
                                 data: instanceData(),
-                                validate: function (file) {
-                                    if (file.size > MAX_FILE_SIZE_KB * 1024) {
-                                        return "File is too large. Maximum allowed size is " + MAX_FILE_SIZE_KB + " KB.";
+                                buildData: uploadGuard.buildData,
+                                error: function (uploadError) {
+                                    this.j.message.error(uploadError.message, 4000);
+                                },
+                                isSuccess: function (r) {
+                                    return r === undefined || !!r.success;
+                                },
+                                getMessage: function (r) {
+                                    return (r && r.message) || "";
+                                },
+                                process: function (r) {
+                                    if (r === undefined) {
+                                        return { files: [], baseurl: "", isImages: [] };
                                     }
-                                    return true;
+
+                                    return {
+                                        files: r.data.files,
+                                        baseurl: r.data.baseurl,
+                                        newfilename: r.data.newfilename,
+                                        isImages: r.data.isImages,
+                                        error: r.success ? 0 : 1,
+                                        msg: r.message || "",
+                                    };
                                 },
                             },
                         };
@@ -420,6 +449,15 @@
                     if (WITH_BROWSER && CONNECTOR) {
                         var fb = editor.filebrowser;
                         if (fb && typeof fb.open === "function") {
+                            window.LaravelJodit.restrictUploaderInputs(
+                                editor.uploader,
+                                ALLOWED_MIMES,
+                            );
+                            window.LaravelJodit.restrictUploaderInputs(
+                                fb.uploader,
+                                ALLOWED_MIMES,
+                                fb.browser,
+                            );
                             var _origFbOpen = fb.open.bind(fb);
                             fb.open = function (callback, onlyImages) {
                                 if (fb.options && fb.options.ajax) {

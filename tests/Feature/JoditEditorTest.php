@@ -64,6 +64,10 @@ class JoditEditorTest extends TestCase
             "atomicOptions: @js(config('jodit.atomic_options', []))",
             $view,
         );
+        $this->assertStringContainsString(
+            'allowedMimes: @js($allowedMimes)',
+            $view,
+        );
         $this->assertStringNotContainsString('@stack', $view);
         $this->assertStringNotContainsString('<script', $view);
     }
@@ -295,6 +299,32 @@ class JoditEditorTest extends TestCase
             $html,
         );
         $this->assertStringContainsString('window.Jodit.atom', $html);
+    }
+
+    public function test_allowed_mimes_are_passed_to_both_client_uploaders(): void
+    {
+        config()->set('jodit.allowed_mimes', 'jpg,pdf');
+
+        $html = Blade::render(
+            <<<'BLADE'
+                <x-jodit::editor name="content" />
+                @stack('after-scripts')
+            BLADE
+            ,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/var ALLOWED_MIMES\s*= "jpg,pdf";/',
+            $html,
+        );
+        $this->assertSame(
+            2,
+            substr_count($html, 'buildData: uploadGuard.buildData'),
+        );
+        $this->assertStringContainsString(
+            'window.LaravelJodit.restrictUploaderInputs(',
+            $html,
+        );
     }
 
     public function test_filament_field_appends_extra_buttons_to_the_default_profile(): void

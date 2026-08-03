@@ -172,7 +172,7 @@ class JoditConnectorController extends Controller
     protected function actionUpload(Request $request): JsonResponse
     {
         $maxSize = (int) config('jodit.max_file_size', 10240);
-        $allowedMimes = config('jodit.allowed_mimes', 'jpeg,jpg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip,txt');
+        $allowedMimes = config('jodit.allowed_mimes', 'jpeg,jpg,png,gif,webp,avif,pdf,doc,docx,xls,xlsx,zip,txt');
 
         $request->validate([
             'files'   => 'required',
@@ -560,6 +560,7 @@ class JoditConnectorController extends Controller
             'png'  => 'image/png',
             'gif'  => 'image/gif',
             'webp' => 'image/webp',
+            'avif' => 'image/avif',
             'bmp'  => 'image/bmp',
             'tif'  => 'image/tiff',
             'tiff' => 'image/tiff',
@@ -633,7 +634,7 @@ class JoditConnectorController extends Controller
     {
         return in_array(
             strtolower(pathinfo($filename, PATHINFO_EXTENSION)),
-            ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'],
+            ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'svg'],
             true
         );
     }

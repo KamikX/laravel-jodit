@@ -1,7 +1,6 @@
 <?php
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Optional CDN Overrides
@@ -14,11 +13,11 @@ return [
     */
 
     'cdn_css' => null,
-    'cdn_js'  => null,
+    'cdn_js' => null,
 
     'beautify_cdn_urls_js' => [],
-    'ace_cdn_urls_js'      => [],
-    'ace_worker_cdn_url'   => null,
+    'ace_cdn_urls_js' => [],
+    'ace_worker_cdn_url' => null,
 
     /*
     |--------------------------------------------------------------------------
@@ -31,14 +30,14 @@ return [
     */
 
     'beautify_html_options' => [
-        'indent_size'           => 4,
-        'indent_char'           => ' ',
-        'preserve_newlines'     => false,
+        'indent_size' => 4,
+        'indent_char' => ' ',
+        'preserve_newlines' => false,
         'max_preserve_newlines' => 1,
-        'wrap_line_length'      => 120,
-        'wrap_attributes'       => 'force-aligned',
-        'extra_liners'          => [],
-        'content_unformatted'   => ['pre', 'textarea'],
+        'wrap_line_length' => 120,
+        'wrap_attributes' => 'force-aligned',
+        'extra_liners' => [],
+        'content_unformatted' => ['pre', 'textarea'],
     ],
 
     /*
@@ -86,7 +85,7 @@ return [
     */
 
     'assets' => [
-        'styles_stack'  => 'after-styles',
+        'styles_stack' => 'after-styles',
         'scripts_stack' => 'after-scripts',
     ],
 
@@ -102,9 +101,9 @@ return [
     */
 
     'route' => [
-        'enabled'    => true,
-        'prefix'     => 'jodit',
-        'name'       => 'jodit.connector',
+        'enabled' => true,
+        'prefix' => 'jodit',
+        'name' => 'jodit.connector',
         'middleware' => ['web', 'auth', 'throttle:60,1'],
     ],
 
@@ -118,8 +117,8 @@ return [
     |
     */
 
-    'disk'           => 'public',
-    'base_path'      => 'uploads',
+    'disk' => 'public',
+    'base_path' => 'uploads',
     'user_directory' => false,
 
     /*
@@ -128,8 +127,8 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'max_file_size'       => 10240,  // kilobytes
-    'allowed_mimes'       => 'jpeg,jpg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip,txt',
+    'max_file_size' => 10240, // kilobytes
+    'allowed_mimes' => 'jpeg,jpg,png,gif,webp,pdf,doc,docx,xls,xlsx,zip,txt',
     'preserve_file_names' => false,
 
     /*
@@ -163,16 +162,16 @@ return [
         'showCharsCounter' => true,
         'showWordsCounter' => true,
         'showXPathInStatusbar' => true,
-        'hidePoweredByJodit'   => true,
+        'hidePoweredByJodit' => true,
         'defaultActionOnPaste' => 'insert_clear_html',
-        'beautifyHTML'          => true,
+        'beautifyHTML' => true,
         'beautifyHTMLCDNUrlsJS' => [],
-        'sourceEditor'          => 'ace',
+        'sourceEditor' => 'ace',
         'sourceEditorCDNUrlsJS' => [],
         'sourceEditorNativeOptions' => [
-            'mode'  => 'ace/mode/html',
+            'mode' => 'ace/mode/html',
             'theme' => 'ace/theme/idle_fingers',
-            'wrap'  => true,
+            'wrap' => true,
         ],
     ],
 
@@ -206,27 +205,69 @@ return [
 
     'profiles' => [
         'full' => [
-            'undo', 'redo', '|',
-            'bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'eraser', '|',
-            'paragraph', 'font', 'fontsize', 'brush', 'classSpan', '|',
-            'align', 'ul', 'ol', 'indent', 'outdent', '|',
-            'cut', 'copy', 'paste', 'selectall', '|',
-            'link', 'image', 'video', 'file', 'table', 'hr', 'symbols', '|',
-            'source', '|',
-            'find', 'spellcheck', 'preview', 'fullsize',
+            'undo',
+            'redo',
+            '|',
+            'bold',
+            'italic',
+            'underline',
+            'strikethrough',
+            'superscript',
+            'subscript',
+            'eraser',
+            '|',
+            'paragraph',
+            'font',
+            'fontsize',
+            'brush',
+            'classSpan',
+            '|',
+            'align',
+            'ul',
+            'ol',
+            'indent',
+            'outdent',
+            '|',
+            'cut',
+            'copy',
+            'paste',
+            'selectall',
+            '|',
+            'link',
+            'image',
+            'video',
+            'file',
+            'table',
+            'hr',
+            'symbols',
+            '|',
+            'source',
+            '|',
+            'find',
+            'spellcheck',
+            'preview',
+            'fullsize',
         ],
         'simple' => [
-            'bold', 'italic', 'eraser', '|',
-            'paragraph', 'align', 'ul', 'ol', '|',
-            'link', 'image', 'table', 'hr', '|',
-            'source', '|',
-            'undo', 'redo',
-        ],
-        'minimal' => [
-            'bold', 'italic', 'eraser', '|',
-            'source', '|',
+            'bold',
+            'italic',
+            'eraser',
+            '|',
+            'paragraph',
+            'align',
+            'ul',
+            'ol',
+            '|',
             'link',
+            'image',
+            'table',
+            'hr',
+            '|',
+            'source',
+            '|',
+            'undo',
+            'redo',
         ],
+        'minimal' => ['bold', 'italic', 'eraser', '|', 'source', '|', 'link'],
     ],
-
 ];

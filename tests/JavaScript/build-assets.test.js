@@ -27,4 +27,3 @@ test("the distributable build contains all browser assets", async () => {
   assert.equal(packageJson.dependencies["js-beautify"], "1.14.4");
   assert.equal(packageJson.dependencies["ace-builds"], "1.4.2");
 });
-

@@ -32,6 +32,7 @@
             languageScripts: @js($languageScripts),
             pluginScripts: @js($pluginScripts),
             defaults: @js(config('jodit.defaults')),
+            atomicOptions: @js(config('jodit.atomic_options', [])),
             height: @js($height),
             fileBrowser: @js($hasFileBrowser),
             connectorUrl: @js($connectorUrl),

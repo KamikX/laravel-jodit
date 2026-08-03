@@ -1,4 +1,5 @@
 import { loadJoditAssets } from "../asset-loader.js";
+import { applyAtomicOptions } from "../atomic-options.js";
 
 function waitForNextPaint() {
   return new Promise((resolve) => {
@@ -12,6 +13,7 @@ export default function joditEditor({
   languageScripts,
   pluginScripts,
   defaults,
+  atomicOptions,
   height,
   fileBrowser,
   connectorUrl,
@@ -52,11 +54,15 @@ export default function joditEditor({
         .querySelector('meta[name="csrf-token"]')
         ?.getAttribute("content") ?? "";
 
-    const config = {
-      ...defaults,
-      height,
-      buttons,
-    };
+    const config = applyAtomicOptions(
+      {
+        ...defaults,
+        height,
+        buttons,
+      },
+      atomicOptions,
+      window.Jodit?.atom,
+    );
 
     if (readOnly) {
       config.readonly = true;

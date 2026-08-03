@@ -178,6 +178,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Atomic Editor Options
+    |--------------------------------------------------------------------------
+    |
+    | Dot-notated paths listed here are wrapped in Jodit.atom() before the
+    | editor is instantiated. Atomic values replace Jodit's built-in value
+    | instead of being merged with it.
+    |
+    */
+
+    'atomic_options' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Toolbar Profiles
     |--------------------------------------------------------------------------
     |

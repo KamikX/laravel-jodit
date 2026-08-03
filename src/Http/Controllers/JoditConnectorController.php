@@ -11,6 +11,9 @@ use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageManagerInterface;
+use InvalidArgumentException;
+use Nasirkhan\LaravelJodit\Support\InvalidStoragePath;
+use Nasirkhan\LaravelJodit\Support\StorageScope;
 
 /**
  * Server-side connector for the Jodit file browser.
@@ -38,22 +41,28 @@ class JoditConnectorController extends Controller
 
     public function handle(Request $request): JsonResponse
     {
-        $this->resolveInstanceConfig($request);
+        if ($error = $this->resolveInstanceConfig($request)) {
+            return $error;
+        }
 
         $action = (string) ($request->input('action') ?: 'files');
 
-        return match ($action) {
-            'files'   => $this->actionFiles($request),
-            'folders' => $this->actionFolders($request),
-            'upload', 'fileUpload' => $this->actionUpload($request),
-            'remove', 'fileRemove', 'folderRemove' => $this->actionRemove($request),
-            'rename', 'fileRename', 'folderRename' => $this->actionRename($request),
-            'create', 'folderCreate' => $this->actionCreate($request),
-            'move', 'fileMove', 'folderMove' => $this->actionMove($request),
-            'resize', 'imageResize' => $this->actionResize($request),
-            'crop', 'imageCrop' => $this->actionCrop($request),
-            default => $this->sourceResponse($this->resolvedPath($request), [], []),
-        };
+        try {
+            return match ($action) {
+                'files'   => $this->actionFiles($request),
+                'folders' => $this->actionFolders($request),
+                'upload', 'fileUpload' => $this->actionUpload($request),
+                'remove', 'fileRemove', 'folderRemove' => $this->actionRemove($request),
+                'rename', 'fileRename', 'folderRename' => $this->actionRename($request),
+                'create', 'folderCreate' => $this->actionCreate($request),
+                'move', 'fileMove', 'folderMove' => $this->actionMove($request),
+                'resize', 'imageResize' => $this->actionResize($request),
+                'crop', 'imageCrop' => $this->actionCrop($request),
+                default => $this->sourceResponse($this->resolvedPath($request), [], []),
+            };
+        } catch (InvalidStoragePath $exception) {
+            return $this->error($exception->getMessage());
+        }
     }
 
     // ---------------------------------------------------------------
@@ -61,12 +70,30 @@ class JoditConnectorController extends Controller
     // ---------------------------------------------------------------
 
     /**
-     * Override disk and base path for this request when the caller passes
-     * per-instance values. The disk is validated against the application's
-     * configured filesystems to prevent arbitrary access.
+     * Resolve the signed per-editor storage root. Unsigned overrides are
+     * available only when the explicitly configured legacy mode is enabled.
      */
-    protected function resolveInstanceConfig(Request $request): void
+    protected function resolveInstanceConfig(Request $request): ?JsonResponse
     {
+        $storageScope = (string) $request->input('storage_scope', '');
+
+        if ($storageScope !== '') {
+            try {
+                $scope = StorageScope::decode($storageScope);
+            } catch (InvalidArgumentException $exception) {
+                return $this->error($exception->getMessage(), 403);
+            }
+
+            $this->disk = $scope['disk'];
+            $this->basePath = $scope['base_path'];
+
+            return null;
+        }
+
+        if (config('jodit.require_storage_scope', true)) {
+            return $this->error('A valid storage scope is required.', 403);
+        }
+
         // Per-instance disk — must be one of the configured filesystems
         $requestedDisk = (string) $request->input('disk', '');
         $allowedDisks = array_keys(config('filesystems.disks', []));
@@ -75,22 +102,27 @@ class JoditConnectorController extends Controller
             $this->disk = $requestedDisk;
         }
 
-        // Per-instance directory override
-        $requestedDir = ltrim((string) $request->input('directory', ''), '/');
-        $requestedDir = str_replace(['../', '..'.DIRECTORY_SEPARATOR, '..'], '', $requestedDir);
+        try {
+            if ($request->has('base_path')) {
+                $this->basePath = StorageScope::normalizeRoot((string) $request->input('base_path'));
+            } else {
+                $requestedDir = StorageScope::normalizeRoot((string) $request->input('directory', ''));
 
-        if ($requestedDir !== '') {
-            $configuredBase = config('jodit.base_path', 'jodit');
-
-            // Resolve as a sub-directory under base_path to prevent path-traversal
-            // out of the configured storage root.
-            $this->basePath = trim($configuredBase.'/'.$requestedDir, '/');
+                if ($requestedDir !== '') {
+                    $configuredBase = StorageScope::normalizeRoot((string) config('jodit.base_path', 'jodit'));
+                    $this->basePath = $this->joinPath($configuredBase, $requestedDir);
+                }
+            }
+        } catch (InvalidArgumentException $exception) {
+            return $this->error($exception->getMessage());
         }
 
         // Per-user directory scoping
         if (config('jodit.user_directory', false) && auth()->check()) {
-            $this->basePath = trim($this->basePath.'/users/'.auth()->id(), '/');
+            $this->basePath = $this->joinPath($this->basePath, 'users/'.auth()->id());
         }
+
+        return null;
     }
 
     // ---------------------------------------------------------------
@@ -198,7 +230,7 @@ class JoditConnectorController extends Controller
                 $base = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
                 $name = Str::slug($base).'.'.$ext;
                 $counter = 0;
-                while (Storage::disk($this->disk)->exists($path.'/'.$name)) {
+                while (Storage::disk($this->disk)->exists($this->joinPath($path, $name))) {
                     $counter++;
                     $name = Str::slug($base).'-'.$counter.'.'.$ext;
                 }
@@ -212,7 +244,7 @@ class JoditConnectorController extends Controller
                 return $this->error('Failed to store the uploaded file.');
             }
 
-            $storedPath = $path.'/'.$name;
+            $storedPath = $this->joinPath($path, $name);
             if ($this->isImage($name) && !str_ends_with(strtolower($name), '.svg')) {
                 $this->sanitizeImage($storedPath);
             }
@@ -235,13 +267,13 @@ class JoditConnectorController extends Controller
     protected function actionRemove(Request $request): JsonResponse
     {
         $path = $this->resolvedPath($request);
-        $name = basename((string) $request->input('name', ''));
+        $name = $this->sanitizeName((string) $request->input('name', ''));
 
         if (!$name) {
             return $this->error('Name is required.');
         }
 
-        $target = $path.'/'.$name;
+        $target = $this->joinPath($path, $name);
 
         if (Storage::disk($this->disk)->directoryExists($target)) {
             if (!Storage::disk($this->disk)->deleteDirectory($target)) {
@@ -265,15 +297,15 @@ class JoditConnectorController extends Controller
     protected function actionRename(Request $request): JsonResponse
     {
         $path = $this->resolvedPath($request);
-        $name = basename((string) $request->input('name', ''));
-        $newName = basename((string) $request->input('newname', ''));
+        $name = $this->sanitizeName((string) $request->input('name', ''));
+        $newName = $this->sanitizeName((string) $request->input('newname', ''));
 
         if (!$name || !$newName) {
             return $this->error('Both name and newname are required.');
         }
 
-        $oldPath = $path.'/'.$name;
-        $newPath = $path.'/'.$newName;
+        $oldPath = $this->joinPath($path, $name);
+        $newPath = $this->joinPath($path, $newName);
 
         if (!Storage::disk($this->disk)->exists($oldPath) && !Storage::disk($this->disk)->directoryExists($oldPath)) {
             return $this->error('File not found.');
@@ -289,13 +321,13 @@ class JoditConnectorController extends Controller
     protected function actionCreate(Request $request): JsonResponse
     {
         $path = $this->resolvedPath($request);
-        $name = Str::slug((string) $request->input('name', ''));
+        $name = Str::slug($this->sanitizeName((string) $request->input('name', '')));
 
         if (!$name) {
             return $this->error('Folder name is required.');
         }
 
-        if (!Storage::disk($this->disk)->makeDirectory($path.'/'.$name)) {
+        if (!Storage::disk($this->disk)->makeDirectory($this->joinPath($path, $name))) {
             return $this->error('Could not create the folder.');
         }
 
@@ -308,19 +340,19 @@ class JoditConnectorController extends Controller
 
         if ($source !== '') {
             $source = $this->sanitizeRelativePath($source);
-            $name = basename($source);
-            $oldPath = trim($this->basePath.'/'.$source, '/');
-            $newBasePath = trim(
-                $this->basePath.'/'.$this->sanitizeRelativePath((string) $request->input('path', '/')),
-                '/',
+            $name = $this->sanitizeName(basename($source));
+            $oldPath = $this->joinPath($this->basePath, $source);
+            $newBasePath = $this->joinPath(
+                $this->basePath,
+                $this->sanitizeRelativePath((string) $request->input('path', '/')),
             );
         } else {
             $path = $this->resolvedPath($request);
-            $name = basename((string) $request->input('name', ''));
-            $oldPath = $path.'/'.$name;
-            $newBasePath = trim(
-                $this->basePath.'/'.$this->sanitizeRelativePath((string) $request->input('newpath', '/')),
-                '/',
+            $name = $this->sanitizeName((string) $request->input('name', ''));
+            $oldPath = $this->joinPath($path, $name);
+            $newBasePath = $this->joinPath(
+                $this->basePath,
+                $this->sanitizeRelativePath((string) $request->input('newpath', '/')),
             );
         }
 
@@ -328,7 +360,7 @@ class JoditConnectorController extends Controller
             return $this->error('Name is required.');
         }
 
-        $newPath = $newBasePath.'/'.$name;
+        $newPath = $this->joinPath($newBasePath, $name);
 
         if (!Storage::disk($this->disk)->exists($oldPath) && !Storage::disk($this->disk)->directoryExists($oldPath)) {
             return $this->error('File not found.');
@@ -352,7 +384,7 @@ class JoditConnectorController extends Controller
         }
 
         $path = $this->resolvedPath($request);
-        $name = basename((string) $request->input('name', ''));
+        $name = $this->sanitizeName((string) $request->input('name', ''));
         $width = (int) $request->input('box.w', $request->input('width', 0));
         $height = (int) $request->input('box.h', $request->input('height', 0));
 
@@ -360,7 +392,7 @@ class JoditConnectorController extends Controller
             return $this->error('Name is required.');
         }
 
-        $filePath = $path.'/'.$name;
+        $filePath = $this->joinPath($path, $name);
 
         if (!Storage::disk($this->disk)->exists($filePath)) {
             return $this->error('File not found.');
@@ -413,7 +445,7 @@ class JoditConnectorController extends Controller
         }
 
         $path = $this->resolvedPath($request);
-        $name = basename((string) $request->input('name', ''));
+        $name = $this->sanitizeName((string) $request->input('name', ''));
         $width = (int) $request->input('box.w', $request->input('width', 0));
         $height = (int) $request->input('box.h', $request->input('height', 0));
         $x = (int) $request->input('box.x', $request->input('x', 0));
@@ -423,7 +455,7 @@ class JoditConnectorController extends Controller
             return $this->error('Name is required.');
         }
 
-        $filePath = $path.'/'.$name;
+        $filePath = $this->joinPath($path, $name);
 
         if (!Storage::disk($this->disk)->exists($filePath)) {
             return $this->error('File not found.');
@@ -472,18 +504,68 @@ class JoditConnectorController extends Controller
     {
         $relative = $this->sanitizeRelativePath((string) $request->input('path', '/'));
 
-        return trim($this->basePath.'/'.$relative, '/');
+        return $this->joinPath($this->basePath, $relative);
     }
 
     protected function sanitizeRelativePath(string $path): string
     {
-        return collect(explode('/', str_replace('\\', '/', $path)))
-            ->reject(fn (string $segment): bool => $segment === '' || $segment === '.' || $segment === '..')
-            ->implode('/');
+        $path = rawurldecode($path);
+        $path = str_replace('\\', '/', $path);
+
+        if (str_contains($path, "\0") || preg_match('/^[a-zA-Z]:\//', ltrim($path, '/'))) {
+            throw new InvalidStoragePath('The requested storage path is invalid.');
+        }
+
+        $segments = [];
+
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+
+            if ($segment === '..') {
+                throw new InvalidStoragePath('Parent path traversal is not allowed.');
+            }
+
+            $segments[] = $segment;
+        }
+
+        return implode('/', $segments);
+    }
+
+    protected function sanitizeName(string $name): string
+    {
+        $name = rawurldecode($name);
+
+        if (
+            $name === ''
+            || $name === '.'
+            || $name === '..'
+            || str_contains($name, "\0")
+            || str_contains($name, '/')
+            || str_contains($name, '\\')
+        ) {
+            if ($name === '') {
+                return '';
+            }
+
+            throw new InvalidStoragePath('The requested file or folder name is invalid.');
+        }
+
+        return $name;
+    }
+
+    protected function joinPath(string ...$parts): string
+    {
+        return trim(implode('/', array_filter($parts, fn (string $part): bool => $part !== '')), '/');
     }
 
     protected function ensureDirectory(string $path): void
     {
+        if ($path === '') {
+            return;
+        }
+
         if (!Storage::disk($this->disk)->directoryExists($path)) {
             Storage::disk($this->disk)->makeDirectory($path);
         }
@@ -494,12 +576,12 @@ class JoditConnectorController extends Controller
         $requestedName = trim((string) $request->input('newname', ''));
 
         if ($requestedName === '') {
-            return $path.'/'.$sourceName;
+            return $this->joinPath($path, $sourceName);
         }
 
-        $requestedName = basename(str_replace('\\', '/', $requestedName));
-
-        if ($requestedName === '' || $requestedName === '.' || $requestedName === '..') {
+        try {
+            $requestedName = $this->sanitizeName($requestedName);
+        } catch (InvalidStoragePath) {
             return null;
         }
 
@@ -509,7 +591,7 @@ class JoditConnectorController extends Controller
             $requestedName .= '.'.$sourceExtension;
         }
 
-        return $path.'/'.$requestedName;
+        return $this->joinPath($path, $requestedName);
     }
 
     protected function imageManager(): ?ImageManagerInterface
@@ -528,7 +610,9 @@ class JoditConnectorController extends Controller
      */
     protected function sourceResponse(string $storagePath, array $files, array $folders): JsonResponse
     {
-        $displayPath = ltrim(Str::after($storagePath, $this->basePath), '/') ?: '/';
+        $displayPath = $storagePath === $this->basePath
+            ? '/'
+            : ltrim(Str::after($storagePath, $this->basePath.'/'), '/');
         $baseUrl = rtrim(Storage::disk($this->disk)->url($this->basePath), '/').'/';
 
         return response()->json([
@@ -651,8 +735,8 @@ class JoditConnectorController extends Controller
         return $bytes.' B';
     }
 
-    protected function error(string $message): JsonResponse
+    protected function error(string $message, int $status = 400): JsonResponse
     {
-        return response()->json(['success' => false, 'message' => $message], 400);
+        return response()->json(['success' => false, 'message' => $message], $status);
     }
 }

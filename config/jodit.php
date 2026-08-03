@@ -113,13 +113,16 @@ return [
     |--------------------------------------------------------------------------
     |
     | The disk and base path used for all Jodit uploads and file browser
-    | listings.  The disk must exist in config/filesystems.php.
+    | listings. The disk must exist in config/filesystems.php. Components
+    | send these values in an encrypted scope so clients cannot change roots.
+    | Disable scope validation only for backwards-compatible custom clients.
     |
     */
 
     'disk' => 'public',
     'base_path' => 'uploads',
     'user_directory' => false,
+    'require_storage_scope' => true,
 
     /*
     |--------------------------------------------------------------------------

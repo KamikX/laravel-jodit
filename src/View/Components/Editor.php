@@ -4,6 +4,7 @@ namespace Nasirkhan\LaravelJodit\View\Components;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
+use Nasirkhan\LaravelJodit\Support\StorageScope;
 
 class Editor extends Component
 {
@@ -25,6 +26,10 @@ class Editor extends Component
 
     public readonly ?string $resolvedDirectory;
 
+    public readonly ?string $resolvedBasePath;
+
+    public readonly string $storageScope;
+
     /**
      * @param  string  $name  textarea name attribute (required)
      * @param  string|null  $value  initial HTML content
@@ -34,6 +39,7 @@ class Editor extends Component
      * @param  int|string  $height  editor height in px or "auto" (0 = use config default)
      * @param  bool  $fileBrowser  enable file browser / uploader
      * @param  string|null  $connectorUrl  override connector endpoint URL
+     * @param  string|null  $basePath  exact storage root for this editor instance
      * @param  string|null  $wireModel  Livewire model property name for two-way sync
      * @param  bool  $required  add required attribute to textarea
      * @param  string|array|null  $buttons  toolbar buttons — array, JSON string, or PHP-style string (null = config default)
@@ -62,6 +68,7 @@ class Editor extends Component
         public readonly ?string $language = null,
         public readonly string|array|null $disablePlugins = null,
         public readonly string|array|null $extraButtons = null,
+        public readonly ?string $basePath = null,
     ) {
         $this->editorId = $id ?? 'jodit_'.preg_replace('/[^a-z0-9]/i', '_', $name);
         $this->resolvedHeight = $height !== 0 && $height !== '0'
@@ -80,6 +87,8 @@ class Editor extends Component
         $this->resolvedLanguage = $language ?? config('jodit.language');
         $this->resolvedDisk = $disk;
         $this->resolvedDirectory = $directory;
+        $this->resolvedBasePath = $basePath;
+        $this->storageScope = StorageScope::issue($disk, $basePath, $directory);
 
         if ($connectorUrl !== null) {
             $this->connectorUrl = $connectorUrl;

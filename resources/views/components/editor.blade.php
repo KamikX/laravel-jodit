@@ -166,11 +166,14 @@
             var LANGUAGE = @json ($resolvedLanguage);
             var INSTANCE_DISK = @json ($resolvedDisk);
             var INSTANCE_DIR = @json ($resolvedDirectory);
+            var INSTANCE_BASE_PATH = @json ($resolvedBasePath);
+            var STORAGE_SCOPE = @json ($storageScope);
             var MAX_FILE_SIZE_KB = @json (config("jodit.max_file_size", 10240));
             var ALLOWED_MIMES = @json ($allowedMimes);
             var ASSETS = @json ($joditScriptAssets);
             var LANGUAGE_SCRIPTS = @json (collect(config("jodit.language_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all());
             var PLUGIN_SCRIPTS = @json (collect(config("jodit.plugin_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all());
+            var FILE_BROWSER_TYPE = null;
 
             // Returns extra data fields to scope requests to this editor instance.
             function instanceData() {
@@ -180,6 +183,15 @@
                 }
                 if (INSTANCE_DIR) {
                     d.directory = INSTANCE_DIR;
+                }
+                if (INSTANCE_BASE_PATH !== null) {
+                    d.base_path = INSTANCE_BASE_PATH;
+                }
+                if (STORAGE_SCOPE) {
+                    d.storage_scope = STORAGE_SCOPE;
+                }
+                if (FILE_BROWSER_TYPE) {
+                    d.type = FILE_BROWSER_TYPE;
                 }
                 return d;
             }
@@ -254,6 +266,9 @@
                                 url: CONNECTOR,
                                 headers: { "X-CSRF-TOKEN": csrfToken },
                                 data: instanceData(),
+                                prepareData: function (data) {
+                                    return Object.assign({}, data || {}, instanceData());
+                                },
                             },
                             uploader: {
                                 url: CONNECTOR + "?action=upload",
@@ -460,8 +475,9 @@
                             );
                             var _origFbOpen = fb.open.bind(fb);
                             fb.open = function (callback, onlyImages) {
+                                FILE_BROWSER_TYPE = onlyImages ? "images" : "files";
                                 if (fb.options && fb.options.ajax) {
-                                    fb.options.ajax.data = Object.assign({}, instanceData(), { type: onlyImages ? "images" : "files" });
+                                    fb.options.ajax.data = instanceData();
                                 }
                                 return _origFbOpen(callback, onlyImages);
                             };

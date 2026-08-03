@@ -8,7 +8,9 @@ use Illuminate\Support\ServiceProvider;
 use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
 use Nasirkhan\LaravelJodit\JoditServiceProvider;
 use Nasirkhan\LaravelJodit\Support\JoditAssets;
+use Nasirkhan\LaravelJodit\Support\StorageScope;
 use Nasirkhan\LaravelJodit\Tests\TestCase;
+use Nasirkhan\LaravelJodit\View\Components\Editor;
 
 class JoditEditorTest extends TestCase
 {
@@ -21,6 +23,29 @@ class JoditEditorTest extends TestCase
             $field->getView(),
         );
         $this->assertTrue(view()->exists($field->getView()));
+    }
+
+    public function test_blade_component_accepts_an_exact_base_path_and_issues_scope(): void
+    {
+        $component = new Editor(
+            name: 'content',
+            disk: 'public',
+            directory: 'ignored',
+            basePath: 'uploads/sales',
+        );
+
+        $this->assertSame('uploads/sales', $component->resolvedBasePath);
+        $this->assertSame(
+            ['disk' => 'public', 'base_path' => 'uploads/sales'],
+            StorageScope::decode($component->storageScope),
+        );
+
+        $html = Blade::render(
+            '<x-jodit::editor name="content" disk="public" base-path="uploads/sales" /> @stack("after-scripts")',
+        );
+
+        $this->assertStringContainsString('storage_scope', $html);
+        $this->assertStringContainsString('INSTANCE_BASE_PATH = "uploads\\/sales"', $html);
     }
 
     public function test_filament_alpine_component_is_registered_by_the_package(): void
@@ -68,6 +93,8 @@ class JoditEditorTest extends TestCase
             'allowedMimes: @js($allowedMimes)',
             $view,
         );
+        $this->assertStringContainsString('basePath: @js($basePath)', $view);
+        $this->assertStringContainsString('storageScope: @js($storageScope)', $view);
         $this->assertStringNotContainsString('@stack', $view);
         $this->assertStringNotContainsString('<script', $view);
     }
@@ -198,6 +225,7 @@ class JoditEditorTest extends TestCase
     public function test_filament_field_evaluates_its_configuration(): void
     {
         $field = JoditEditor::make('content')
+            ->basePath(fn (): string => 'uploads/sales')
             ->buttons(fn (): array => ['bold', 'italic'])
             ->connectorUrl(fn (): string => '/jodit/connector')
             ->debounce(fn (): string => '2s')
@@ -210,6 +238,7 @@ class JoditEditorTest extends TestCase
             ->profile(fn (): string => 'simple');
 
         $this->assertSame(['bold', 'italic'], $field->getButtons());
+        $this->assertSame('uploads/sales', $field->getBasePath());
         $this->assertSame('/jodit/connector', $field->getConnectorUrl());
         $this->assertSame(2000, $field->getDebounce());
         $this->assertSame('articles', $field->getDirectory());

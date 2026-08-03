@@ -30,6 +30,8 @@ export default function joditEditor({
   language,
   disk,
   directory,
+  basePath,
+  storageScope,
   maxFileSize,
   allowedMimes,
 }) {
@@ -39,6 +41,7 @@ export default function joditEditor({
   let isInitializing = false;
   let isDestroyed = false;
   let isWatchingState = false;
+  let fileBrowserType = null;
   const uploadGuard = createUploadGuard({ allowedMimes, maxFileSize });
 
   const instanceData = () => {
@@ -50,6 +53,18 @@ export default function joditEditor({
 
     if (directory) {
       data.directory = directory;
+    }
+
+    if (basePath !== null && basePath !== undefined) {
+      data.base_path = basePath;
+    }
+
+    if (storageScope) {
+      data.storage_scope = storageScope;
+    }
+
+    if (fileBrowserType) {
+      data.type = fileBrowserType;
     }
 
     return data;
@@ -129,6 +144,9 @@ export default function joditEditor({
           url: connectorUrl,
           headers: { "X-CSRF-TOKEN": csrfToken },
           data: instanceData(),
+          prepareData(data) {
+            return { ...(data ?? {}), ...instanceData() };
+          },
         },
         uploader: {
           url: `${connectorUrl}?action=upload`,
@@ -186,10 +204,11 @@ export default function joditEditor({
     const open = browser.open.bind(browser);
 
     browser.open = (callback, onlyImages) => {
+      fileBrowserType = onlyImages ? "images" : "files";
+
       if (browser.options?.ajax) {
         browser.options.ajax.data = {
           ...instanceData(),
-          type: onlyImages ? "images" : "files",
         };
       }
 

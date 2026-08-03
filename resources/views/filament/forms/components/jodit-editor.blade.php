@@ -9,6 +9,12 @@
         : max((int) config("jodit.defaults.minHeight", 200), 1);
     $hasFileBrowser = $field->hasFileBrowser();
     $connectorUrl = $field->getConnectorUrl();
+    $basePath = $field->getBasePath();
+    $storageScope = \Nasirkhan\LaravelJodit\Support\StorageScope::issue(
+        $field->getDisk(),
+        $basePath,
+        $field->getDirectory(),
+    );
     $language = $field->getLanguage() ?? config("jodit.language");
     $languageScripts = collect(config("jodit.language_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all();
     $pluginScripts = collect(config("jodit.plugin_scripts", []))->unique()->map(fn(string $script): string => asset($script))->values()->all();
@@ -55,6 +61,8 @@
             language: @js($language),
             disk: @js($field->getDisk()),
             directory: @js($field->getDirectory()),
+            basePath: @js($basePath),
+            storageScope: @js($storageScope),
             maxFileSize: @js(config('jodit.max_file_size', 10240)),
             allowedMimes: @js($allowedMimes),
         })"

@@ -26,4 +26,12 @@ test("the distributable build contains all browser assets", async () => {
   assert.equal(packageJson.dependencies.jodit, "4.1.16");
   assert.equal(packageJson.dependencies["js-beautify"], "1.14.4");
   assert.equal(packageJson.dependencies["ace-builds"], "1.4.2");
+
+  const filamentBundle = await readFile(
+    new URL("../../dist/jodit-editor.js", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(filamentBundle, /storage_scope/);
+  assert.match(filamentBundle, /prepareData/);
 });

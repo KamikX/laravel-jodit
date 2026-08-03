@@ -20,6 +20,9 @@ class TestCase extends Orchestra
             'driver'   => 'sqlite',
             'database' => ':memory:',
         ]);
+        // Existing connector tests exercise the documented legacy protocol.
+        // Strict storage-scope behavior is covered by dedicated tests.
+        $app['config']->set('jodit.require_storage_scope', false);
     }
 
     protected function defineDatabaseMigrationsAfterDatabaseRefreshed(): void

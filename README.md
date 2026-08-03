@@ -56,6 +56,7 @@ The service provider is auto-discovered. Publish the pre-built browser assets:
 
 ```bash
 php artisan vendor:publish --tag=jodit-assets --force
+php artisan vendor:publish --tag=jodit-views --force
 ```
 
 No Node.js or Vite build is required in the consuming Laravel application.
@@ -152,6 +153,8 @@ use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
 
 JoditEditor::make('content')
     ->profile('simple')
+    ->disk('public')
+    ->basePath('uploads/sales')
     ->extraButtons('visualBlocks')
     ->fileBrowser(true)
     ->height(800)
@@ -165,6 +168,37 @@ selected or default profile. Multiple calls are appended in order.
 Using `JoditEditor` without `filament/forms` installed throws a descriptive
 exception with the required Composer command. Plain Blade and Livewire usage
 remain available without Filament.
+
+### Per-editor storage roots
+
+Use `disk` together with `base-path` to give each editor its own exact storage
+root. The file browser presents that path as `/` and cannot navigate above it:
+
+```blade
+<x-jodit::editor
+    name="content"
+    disk="s3"
+    base-path="images/demo-app"
+/>
+```
+
+The equivalent Filament configuration supports closures:
+
+```php
+JoditEditor::make('content')
+    ->disk(fn (): string => 'public')
+    ->basePath(fn (): string => 'uploads/sales');
+```
+
+The older `directory` option remains supported. When `base-path` is omitted,
+it is appended below the global `jodit.base_path`. An explicit `base-path`
+takes precedence over `directory`. If `user_directory` is enabled, its user
+segment is appended to the resulting root in both cases.
+
+The bundled connector receives the effective disk and root through an opaque,
+encrypted `storage_scope`. Keep `require_storage_scope` enabled so request
+parameters cannot be changed to access another disk or root. Disable it only
+temporarily for a legacy client that does not use the package components.
 
 ---
 
@@ -180,6 +214,9 @@ remain available without Filament.
 | `height` | int\|string | config default (`auto`) | Editor height in pixels or `auto` |
 | `file-browser` | bool | `true` | Enable Jodit file browser / uploader |
 | `connector-url` | string | auto from config | Override the connector endpoint URL |
+| `disk` | string | config default | Laravel filesystem disk used by this editor |
+| `directory` | string | `null` | Subdirectory appended below the configured global base path |
+| `base-path` | string | `null` | Exact storage root for this editor; takes precedence over `directory` |
 | `wire-model` | string | `null` | Livewire model property to keep in sync |
 | `required` | bool | `false` | Add `required` attribute to the textarea |
 | `buttons` | array\|string | config default | Custom toolbar button list (see [Buttons Reference](#buttons-reference)) |
@@ -379,7 +416,9 @@ return [
 
     // Storage
     'disk'      => 'public',
-    'base_path' => 'jodit',
+    'base_path' => 'uploads',
+    'user_directory' => false,
+    'require_storage_scope' => true,
 
     // Upload constraints
     'max_file_size'  => 10240,   // kilobytes
@@ -415,6 +454,10 @@ After upgrading the package, republish the versioned local assets:
 ```bash
 php artisan vendor:publish --tag=jodit-assets --force
 ```
+
+Republish the config as well, or add `require_storage_scope => true` to an
+existing published config. The package defaults to strict scope validation
+even when that key is absent.
 
 Applications with an older published `config/jodit.php` keep their existing
 unpkg URLs and therefore continue to prefer the CDN. Set `cdn_css` and `cdn_js`

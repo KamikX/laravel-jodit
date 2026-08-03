@@ -23,6 +23,8 @@ class JoditEditor extends Field
 
     protected string|array|Closure|null $buttons = null;
 
+    protected string|Closure|null $basePath = null;
+
     /**
      * @var array<int, string | array | Closure | null>
      */
@@ -51,6 +53,18 @@ class JoditEditor extends Field
         $this->buttons = $buttons;
 
         return $this;
+    }
+
+    public function basePath(string|Closure|null $basePath): static
+    {
+        $this->basePath = $basePath;
+
+        return $this;
+    }
+
+    public function getBasePath(): ?string
+    {
+        return $this->evaluate($this->basePath);
     }
 
     public function extraButtons(string|array|Closure|null $buttons): static

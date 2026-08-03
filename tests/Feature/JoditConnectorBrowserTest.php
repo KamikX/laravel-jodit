@@ -49,9 +49,11 @@ class JoditConnectorBrowserTest extends TestCase
             $html,
         );
         $this->assertMatchesRegularExpression(
-            '/ajax:\s*\{\s*url:.*?headers:.*?data:.*?\},\s*uploader:\s*\{.*?isSuccess:\s*function/s',
+            '/ajax:\s*\{\s*url:.*?headers:.*?data:.*?prepareData:.*?\},\s*uploader:\s*\{.*?isSuccess:\s*function/s',
             $html,
         );
+        $this->assertStringContainsString('prepareData: function (data)', $html);
+        $this->assertStringContainsString('Object.assign({}, data || {}, instanceData())', $html);
     }
 
     // ---------------------------------------------------------------
@@ -432,25 +434,24 @@ class JoditConnectorBrowserTest extends TestCase
     // Path traversal protection
     // ---------------------------------------------------------------
 
-    public function test_path_traversal_is_stripped_from_path_parameter(): void
+    public function test_path_traversal_is_rejected_in_path_parameter(): void
     {
-        // A traversal attempt in the path should be sanitised — no 500 errors.
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'files',
                 'path'   => '../../../etc',
             ])
-            ->assertStatus(200);
+            ->assertStatus(400);
     }
 
-    public function test_path_traversal_is_stripped_from_directory_parameter(): void
+    public function test_path_traversal_is_rejected_in_directory_parameter(): void
     {
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action'    => 'files',
                 'directory' => '../../sensitive',
             ])
-            ->assertStatus(200);
+            ->assertStatus(400);
     }
 
     // ---------------------------------------------------------------

@@ -41,7 +41,7 @@
         style="position: relative; min-height: {{ $minimumHeight }}px; width: 100%"
         aria-busy="true"
         x-load
-        x-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('jodit-editor', package: 'KamikX/laravel-jodit') }}"
+        x-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('jodit-editor', package: 'kamikx/laravel-jodit') }}"
         x-data="joditEditor({
             state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')", isOptimisticallyLive: false) }},
             assets: @js($assets),

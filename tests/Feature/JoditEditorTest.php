@@ -52,11 +52,11 @@ class JoditEditorTest extends TestCase
     {
         $source = FilamentAsset::getAlpineComponentSrc(
             'jodit-editor',
-            package: 'KamikX/laravel-jodit',
+            package: 'kamikx/laravel-jodit',
         );
 
         $this->assertStringContainsString(
-            '/js/KamikX/laravel-jodit/components/jodit-editor.js',
+            '/js/kamikx/laravel-jodit/components/jodit-editor.js',
             $source,
         );
     }

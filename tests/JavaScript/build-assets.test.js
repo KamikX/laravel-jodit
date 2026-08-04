@@ -23,7 +23,7 @@ test("the distributable build contains all browser assets", async () => {
     await readFile(new URL("../../package.json", import.meta.url), "utf8"),
   );
 
-  assert.equal(packageJson.dependencies.jodit, "4.1.16");
+  assert.equal(packageJson.dependencies.jodit, "4.13.10");
   assert.equal(packageJson.dependencies["js-beautify"], "1.14.4");
   assert.equal(packageJson.dependencies["ace-builds"], "1.4.2");
 

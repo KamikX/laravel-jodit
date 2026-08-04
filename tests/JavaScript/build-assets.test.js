@@ -31,7 +31,15 @@ test("the distributable build contains all browser assets", async () => {
     new URL("../../dist/jodit-editor.js", import.meta.url),
     "utf8",
   );
+  const joditStylesheet = await readFile(
+    new URL("../../dist/jodit.min.css", import.meta.url),
+    "utf8",
+  );
 
   assert.match(filamentBundle, /storage_scope/);
   assert.match(filamentBundle, /prepareData/);
+  assert.match(
+    joditStylesheet,
+    /\.jodit \.jodit-input\.jodit-select\s*{[^}]*padding-right:\s*calc\(var\(--jd-padding-default\) \* 2\)/,
+  );
 });

@@ -1,0 +1,4 @@
+/* Fix file browser sort selector */
+.jodit .jodit-input.jodit-select {
+  padding-right: calc(var(--jd-padding-default) * 2);
+}

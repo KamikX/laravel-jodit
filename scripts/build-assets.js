@@ -35,7 +35,16 @@ await build({
 });
 
 await cp("node_modules/jodit/es2021/jodit.min.js", "dist/jodit.min.js");
-await cp("node_modules/jodit/es2021/jodit.min.css", "dist/jodit.min.css");
+
+const [joditCss, joditOverridesCss] = await Promise.all([
+  readFile("node_modules/jodit/es2021/jodit.min.css", "utf8"),
+  readFile("resources/css/jodit-overrides.css", "utf8"),
+]);
+
+await writeFile(
+  "dist/jodit.min.css",
+  `${joditCss}\n${joditOverridesCss}\n`,
+);
 await cp(
   "node_modules/ace-builds/src-min-noconflict/worker-html.js",
   "dist/worker-html.js",

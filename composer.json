@@ -1,6 +1,6 @@
 {
-  "name": "nasirkhan/laravel-jodit",
-  "description": "Jodit WYSIWYG editor integration for Laravel — works with Blade, Blade Components, and Livewire",
+  "name": "kamikx/laravel-jodit",
+  "description": "Jodit WYSIWYG editor integration for Laravel — works with Blade, Blade components, Livewire components and Filament forms",
   "keywords": [
     "laravel",
     "jodit",
@@ -8,19 +8,20 @@
     "editor",
     "blade",
     "livewire",
-    "rich-text"
+    "rich-text",
+    "filament"
   ],
   "license": "MIT",
   "type": "library",
   "authors": [
     {
-      "name": "Nasir Khan Saikat",
-      "email": "nasir8891@gmail.com",
-      "homepage": "https://github.com/nasirkhan",
+      "name": "Kamil Donoval",
+      "email": "kamildonoval@gmail.com",
+      "homepage": "https://github.com/KamikX",
       "role": "Developer"
     }
   ],
-  "homepage": "https://github.com/nasirkhan/laravel-jodit",
+  "homepage": "https://github.com/KamikX/laravel-jodit",
   "require": {
     "php": "^8.3 || ^8.4",
     "illuminate/support": "^11.0|^12.0|^13.0",
@@ -40,18 +41,18 @@
   },
   "autoload": {
     "psr-4": {
-      "Nasirkhan\\LaravelJodit\\": "src/"
+      "KamikX\\LaravelJodit\\": "src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Nasirkhan\\LaravelJodit\\Tests\\": "tests/"
+      "KamikX\\LaravelJodit\\Tests\\": "tests/"
     }
   },
   "extra": {
     "laravel": {
       "providers": [
-        "Nasirkhan\\LaravelJodit\\JoditServiceProvider"
+        "KamikX\\LaravelJodit\\JoditServiceProvider"
       ]
     }
   },

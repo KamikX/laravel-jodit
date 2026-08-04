@@ -1,10 +1,10 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit\View\Components;
+namespace KamikX\LaravelJodit\View\Components;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
-use Nasirkhan\LaravelJodit\Support\StorageScope;
+use KamikX\LaravelJodit\Support\StorageScope;
 
 class Editor extends Component
 {

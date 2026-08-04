@@ -1,6 +1,6 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit\Support;
+namespace KamikX\LaravelJodit\Support;
 
 class JoditAssets
 {

@@ -1,6 +1,6 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit;
+namespace KamikX\LaravelJodit;
 
 use Filament\Support\Assets\AlpineComponent;
 use Filament\Support\Facades\FilamentAsset;
@@ -9,14 +9,14 @@ use Illuminate\Support\ServiceProvider;
 
 class JoditServiceProvider extends ServiceProvider
 {
-    private const FILAMENT_ASSET_PACKAGE = 'nasirkhan/laravel-jodit';
+    private const FILAMENT_ASSET_PACKAGE = 'kamikx/laravel-jodit';
 
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'jodit');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'jodit');
 
-        Blade::componentNamespace('Nasirkhan\\LaravelJodit\\View\\Components', 'jodit');
+        Blade::componentNamespace('KamikX\\LaravelJodit\\View\\Components', 'jodit');
 
         if (class_exists(FilamentAsset::class) && class_exists(AlpineComponent::class)) {
             FilamentAsset::register([

@@ -1,8 +1,8 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit\Tests;
+namespace KamikX\LaravelJodit\Tests;
 
-use Nasirkhan\LaravelJodit\JoditServiceProvider;
+use KamikX\LaravelJodit\JoditServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 class TestCase extends Orchestra

@@ -1,6 +1,6 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit\Filament\Forms\Components;
+namespace KamikX\LaravelJodit\Filament\Forms\Components;
 
 use Closure;
 use Filament\Forms\Components\Concerns\CanBeReadOnly;

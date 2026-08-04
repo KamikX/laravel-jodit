@@ -1,8 +1,8 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit\Tests\Feature;
+namespace KamikX\LaravelJodit\Tests\Feature;
 
-use Nasirkhan\LaravelJodit\Tests\TestCase;
+use KamikX\LaravelJodit\Tests\TestCase;
 
 class JoditConnectorRateLimitTest extends TestCase
 {

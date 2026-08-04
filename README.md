@@ -1,18 +1,13 @@
 # Laravel Jodit
 
-<p align="center"><img src="https://res.cloudinary.com/dslg1fc8y/image/upload/v1774684410/laravel-jodit-editor-banner_cawmpj.jpg" alt="Laravel Jodit - A WYSIWYG editor package that works seamlessly in plain Blade templates, Blade view components, and Livewire components"></p>
+<p align="center"><img src="docs/images/main.webp" alt="Laravel Jodit - A WYSIWYG editor package that works seamlessly in plain Blade templates, Blade view components, Livewire components and Filament forms"></p>
 
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/nasirkhan/laravel-jodit.svg?style=flat-square)](https://packagist.org/packages/nasirkhan/laravel-jodit)
-[![Total Downloads](https://img.shields.io/packagist/dt/nasirkhan/laravel-jodit.svg?style=flat-square)](https://packagist.org/packages/nasirkhan/laravel-jodit)
-[![StyleCI](https://github.styleci.io/repos/1188646366/shield?branch=main&style=flat-square)](https://github.styleci.io/repos/1188646366)
-[![License](https://img.shields.io/packagist/l/nasirkhan/laravel-jodit.svg?style=flat-square)](https://packagist.org/packages/nasirkhan/laravel-jodit)
 
-A Laravel package that integrates the [Jodit](https://xdsoft.net/jodit/) WYSIWYG editor via a reusable Blade component. Works seamlessly in plain Blade templates, Blade view components, and Livewire components, with a built-in server-side file browser/uploader connector.
 
-This package is used in [Laravel Starter](https://github.com/nasirkhan/laravel-starter) though it is framework-agnostic and can be dropped into any Laravel app.
 
-Packagist: [nasirkhan/laravel-jodit](https://packagist.org/packages/nasirkhan/laravel-jodit)  
+
+A Laravel package that integrates the [Jodit](https://xdsoft.net/jodit/) WYSIWYG editor through a reusable Blade component. It works seamlessly in plain Blade templates, Blade view components, Livewire components and [Filament forms](https://filamentphp.com/docs/5.x/forms/overview). The package includes a built-in server-side file browser and uploader connector, along with secure per-editor storage scopes that isolate uploaded files and browsing access for each editor instance.
 
 ---
 
@@ -36,20 +31,21 @@ Packagist: [nasirkhan/laravel-jodit](https://packagist.org/packages/nasirkhan/la
 - **One Blade component** — `<x-jodit::editor name="content" />` covers all use cases
 - **Livewire-ready** — pass `wire-model` and the editor syncs with your Livewire component
 - **File browser + uploads** — bundled connector controller; configurable storage disk and path
+- **Secure per-editor storage scopes** — assign an isolated disk and base path to each field, with encrypted scope validation preventing access above its root ([documentation](docs/storage_scope.md))
 - **Local assets by default** — ships Jodit, js-beautify, and Ace; optional CDN URLs use an automatic local fallback
 - **Fully configurable** — publish the config to override defaults, CDN URLs, middleware, etc.
 - **Flexible toolbar buttons** — supports named profiles, custom button arrays, separators, and dropdown-friendly controls like `align`
 
 ## Requirements
 
-- PHP ^8.2
+- PHP ^8.3
 - Laravel ^11.0 || ^12.0 || ^13.0
 - `intervention/image ^4.0` — bundled as a dependency; powers image **resize** and **crop** features
 
 ## Installation
 
 ```bash
-composer require nasirkhan/laravel-jodit
+composer require kamikx/laravel-jodit
 ```
 
 The service provider is auto-discovered. Publish the pre-built browser assets:
@@ -149,7 +145,7 @@ composer require filament/forms:^5.0
 Import the optional field in your Filament resource or form schema:
 
 ```php
-use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
+use KamikX\LaravelJodit\Filament\Forms\Components\JoditEditor;
 
 JoditEditor::make('content')
     ->profile('simple')
@@ -538,7 +534,7 @@ If you want the connector to live under your admin prefix with your own middlewa
 
 ```php
 // routes/web.php
-use Nasirkhan\LaravelJodit\Http\Controllers\JoditConnectorController;
+use KamikX\LaravelJodit\Http\Controllers\JoditConnectorController;
 
 Route::middleware(['web', 'auth', 'role:admin'])
     ->prefix('admin')
@@ -713,6 +709,10 @@ Point the editor at any server-side connector that speaks Jodit's filebrowser pr
 
 ---
 
-## License
+## License & credits
 
-MIT
+This project is licensed under the MIT License.
+
+It is an independently maintained fork of
+[nasirkhan/laravel-jodit](https://github.com/nasirkhan/laravel-jodit)
+and builds upon the work of its original authors and contributors.

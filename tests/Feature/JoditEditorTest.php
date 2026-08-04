@@ -1,16 +1,16 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit\Tests\Feature;
+namespace KamikX\LaravelJodit\Tests\Feature;
 
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
-use Nasirkhan\LaravelJodit\Filament\Forms\Components\JoditEditor;
-use Nasirkhan\LaravelJodit\JoditServiceProvider;
-use Nasirkhan\LaravelJodit\Support\JoditAssets;
-use Nasirkhan\LaravelJodit\Support\StorageScope;
-use Nasirkhan\LaravelJodit\Tests\TestCase;
-use Nasirkhan\LaravelJodit\View\Components\Editor;
+use KamikX\LaravelJodit\Filament\Forms\Components\JoditEditor;
+use KamikX\LaravelJodit\JoditServiceProvider;
+use KamikX\LaravelJodit\Support\JoditAssets;
+use KamikX\LaravelJodit\Support\StorageScope;
+use KamikX\LaravelJodit\Tests\TestCase;
+use KamikX\LaravelJodit\View\Components\Editor;
 
 class JoditEditorTest extends TestCase
 {
@@ -52,11 +52,11 @@ class JoditEditorTest extends TestCase
     {
         $source = FilamentAsset::getAlpineComponentSrc(
             'jodit-editor',
-            package: 'nasirkhan/laravel-jodit',
+            package: 'KamikX/laravel-jodit',
         );
 
         $this->assertStringContainsString(
-            '/js/nasirkhan/laravel-jodit/components/jodit-editor.js',
+            '/js/KamikX/laravel-jodit/components/jodit-editor.js',
             $source,
         );
     }

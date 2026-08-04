@@ -14,7 +14,7 @@
 --}}
 
 @php
-    $joditAssets = \Nasirkhan\LaravelJodit\Support\JoditAssets::configuration();
+    $joditAssets = \KamikX\LaravelJodit\Support\JoditAssets::configuration();
     $joditScriptAssets = $joditAssets;
     $joditScriptAssets["stylesheet"] = [];
     $allowedMimes = config(

@@ -1,12 +1,12 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit\Tests\Feature;
+namespace KamikX\LaravelJodit\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Nasirkhan\LaravelJodit\Support\StorageScope;
-use Nasirkhan\LaravelJodit\Tests\TestCase;
+use KamikX\LaravelJodit\Support\StorageScope;
+use KamikX\LaravelJodit\Tests\TestCase;
 use Orchestra\Testbench\Factories\UserFactory;
 
 class JoditConnectorStorageScopeTest extends TestCase

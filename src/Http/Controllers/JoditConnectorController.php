@@ -1,6 +1,6 @@
 <?php
 
-namespace Nasirkhan\LaravelJodit\Http\Controllers;
+namespace KamikX\LaravelJodit\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,8 +12,8 @@ use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageManagerInterface;
 use InvalidArgumentException;
-use Nasirkhan\LaravelJodit\Support\InvalidStoragePath;
-use Nasirkhan\LaravelJodit\Support\StorageScope;
+use KamikX\LaravelJodit\Support\InvalidStoragePath;
+use KamikX\LaravelJodit\Support\StorageScope;
 
 /**
  * Server-side connector for the Jodit file browser.

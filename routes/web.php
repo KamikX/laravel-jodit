@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Nasirkhan\LaravelJodit\Http\Controllers\JoditConnectorController;
+use KamikX\LaravelJodit\Http\Controllers\JoditConnectorController;
 
 Route::middleware(config('jodit.route.middleware', ['web', 'auth', 'throttle:60,1']))
     ->prefix(config('jodit.route.prefix', 'jodit'))

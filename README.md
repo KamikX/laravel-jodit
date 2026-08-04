@@ -13,26 +13,34 @@ A Laravel package that integrates the [Jodit](https://xdsoft.net/jodit/) WYSIWYG
 
 ## Preview
 
-### Jodit Editor in Laravel Starter (Tailwind theme)
+### Jodit Editor in Laravel Filament form
 
-![Jodit Editor](https://github.com/user-attachments/assets/c6af5945-cf6a-4582-8af3-66865675a285)
+![Jodit Editor](docs/images/01.webp)
 
 ### Jodit Editor File Upload Options
 
-![Jodit Editor](https://github.com/user-attachments/assets/83bfdce3-12cc-4efd-a5c2-0d8d1abc5b8e)
+![Jodit Editor](docs/images/04.webp)
 
 ### Jodit Editor File Browser
 
-![Jodit Editor](https://github.com/user-attachments/assets/7ecb1c81-3b01-4df4-819d-14e55df54aba)
+![Jodit Editor](docs/images/02.webp)
+
+### Jodit Editor Image Editor
+
+![Jodit Editor](docs/images/03.webp)
+
+### Jodit Editor Visual Blocks (custom plugin)
+
+![Jodit Editor](docs/images/05.webp)
 
 
 ## Features
 
 - **One Blade component** — `<x-jodit::editor name="content" />` covers all use cases
 - **Livewire-ready** — pass `wire-model` and the editor syncs with your Livewire component
-- **File browser + uploads** — bundled connector controller; configurable storage disk and path
+- **Filament-ready** — custom field `JoditEditor`
 - **Secure per-editor storage scopes** — assign an isolated disk and base path to each field, with encrypted scope validation preventing access above its root ([documentation](docs/storage_scope.md))
-- **Local assets by default** — ships Jodit, js-beautify, and Ace; optional CDN URLs use an automatic local fallback
+- **Local assets by default** — ships Jodit, js-beautify, and Ace; optional CDN URLs use an automatic local fallback  ([documentation](docs/assets.md))
 - **Fully configurable** — publish the config to override defaults, CDN URLs, middleware, etc.
 - **Flexible toolbar buttons** — supports named profiles, custom button arrays, separators, and dropdown-friendly controls like `align`
 
@@ -356,170 +364,143 @@ JoditEditor::make('content')
 
 ## Configuration
 
+### Static configuration after publishing `config/jodit.php`
 ```php
-// config/jodit.php (after publishing)
-
+// config/jodit.php
 return [
-    // Local published assets are used when these optional overrides are empty.
-    // A configured CDN is tried first and falls back to the local build on error.
-    'cdn_css' => null,
-    'cdn_js'  => null,
+    ...
+    /*
+    |--------------------------------------------------------------------------
+    | Default Editor Options
+    |--------------------------------------------------------------------------
+    |
+    | Any key/value pair here is merged into the Jodit config object before
+    | the editor is instantiated.  See https://xdsoft.net/jodit/docs/ for all
+    | available options.
+    |
+    */
 
-    // Each list is loaded in order and must expose the corresponding browser global.
-    'beautify_cdn_urls_js' => [], // window.html_beautify
-    'ace_cdn_urls_js'      => [], // window.ace
-    'ace_worker_cdn_url'   => null,
-
-    // Passed directly to js-beautify; all upstream options are supported.
-    'beautify_html_options' => [
-        'indent_size'           => 4,
-        'indent_char'           => ' ',
-        'preserve_newlines'     => false,
-        'max_preserve_newlines' => 1,
-        'wrap_line_length'      => 120,
-        'wrap_attributes'       => 'force-aligned',
-        'extra_liners'          => [],
-        'content_unformatted'   => ['pre', 'textarea'],
-    ],
-
-    // Custom languages, loaded once after Jodit and before custom plugins
-    'language_scripts' => [
-        'js/jodit/langs/sk_sk.js',
-        'https://cdn.example.com/jodit/langs/another_language.js',
-    ],
-
-    // Default Jodit UI language
-    'language' => 'sk_sk',
-
-    // Custom plugins, loaded once after Jodit and before editor initialization
-    'plugin_scripts' => [
-        'js/jodit/plugins/statistics.js',
-    ],
-
-    // Asset stacks used by the Blade component
-    'assets' => [
-        'styles_stack'  => 'after-styles',
-        'scripts_stack' => 'after-scripts',
-    ],
-
-    // Connector route settings
-    'route' => [
-        'enabled'    => true,
-        'prefix'     => 'jodit',
-        'name'       => 'jodit.connector',
-        'middleware' => ['web', 'auth'],
-    ],
-
-    // Storage
-    'disk'      => 'public',
-    'base_path' => 'uploads',
-    'user_directory' => false,
-    'require_storage_scope' => true,
-
-    // Upload constraints
-    'max_file_size'  => 10240,   // kilobytes
-    'allowed_mimes'  => 'jpeg,jpg,png,gif,webp,avif,svg,pdf,doc,docx,xls,xlsx,zip,txt',
-
-    // Default editor options (passed directly to Jodit)
     'defaults' => [
         'height'               => 'auto',
         'toolbarSticky'        => true,
-        'toolbarButtonSize'    => 'large',
-        'showCharsCounter'     => false,
-        'showWordsCounter'     => false,
-        'showXPathInStatusbar' => false,
+        'toolbarButtonSize'    => 'middle',
+        'showCharsCounter'     => true,
+        'showWordsCounter'     => true,
+        'showXPathInStatusbar' => true,
+        'hidePoweredByJodit'   => true,
         'defaultActionOnPaste' => 'insert_clear_html',
         'beautifyHTML'          => true,
+        'beautifyHTMLCDNUrlsJS' => [],
         'sourceEditor'          => 'ace',
+        'sourceEditorCDNUrlsJS' => [],
+        'sourceEditorNativeOptions' => [
+            'mode'  => 'ace/mode/html',
+            'theme' => 'ace/theme/idle_fingers',
+            'wrap'  => true,
+        ],
+        // Example: Add base theme colors to pallet
+        'colors' => [
+            'full' => ['#EBAFCD', '#C8AA82','#6491C8','#B4EBFA','#E65A37','#c74e30']
+        ],
+        // Example define custom fonts(1)
+        'controls' => [
+            'font' => [
+                'list' => [
+                    '' => 'Default',
+                    'Musette,sans-serif' => 'Musette',
+                    'Panton-Light,sans-serif' => 'Panton-Light',
+                    'Panton-Regular,sans-serif' => 'Panton-Regular',
+                    'Panton-Bold,sans-serif' => 'Panton-Bold',
+                    'Panton-SemiBold,sans-serif' => 'Panton- SemiBold',
+                    'Panton-ExtraBold,sans-serif' => 'Panton-ExtraBold'
+                ],
+            ],
+        ],
     ],
 
-    // Default toolbar buttons
-    'buttons' => [
-        'bold', 'italic', 'underline', 'strikethrough', '|',
-        'left', 'center', 'right', '|',
-        'ul', 'ol', '|',
-        'font', 'fontsize', 'paragraph', 'brush', '|',
-        'link', 'image', 'video', 'file', '|',
-        'undo', 'redo',
+        /*
+    |--------------------------------------------------------------------------
+    | Atomic Editor Options
+    |--------------------------------------------------------------------------
+    |
+    | Dot-notated paths listed here are wrapped in Jodit.atom() before the
+    | editor is instantiated. Atomic values replace Jodit's built-in value
+    | instead of being merged with it.
+    |
+    */
+    'atomic_options' => [
+        // Example define custom fonts(1)
+        'controls.font.list',
     ],
+    ...
 ];
 ```
-
-After upgrading the package, republish the versioned local assets:
-
-```bash
-php artisan vendor:publish --tag=jodit-assets --force
-```
-
-Republish the config as well, or add `require_storage_scope => true` to an
-existing published config. The package defaults to strict scope validation
-even when that key is absent.
-
-Applications with an older published `config/jodit.php` keep their existing
-unpkg URLs and therefore continue to prefer the CDN. Set `cdn_css` and `cdn_js`
-to `null` to switch them to the bundled local files.
 
 ### Dynamic configuration with Vite assets
 
 When language files, editor styles, or custom plugins are built by Vite, their
 final URLs contain generated filenames and cannot be stored directly in
-`config/jodit.php`. Resolve them from the Vite manifest in
-`AppServiceProvider::boot()` and set the Jodit configuration at runtime:
+`config/jodit.php`. Resolve them from the Vite manifest in custom service provider
+`JoditEditorServiceProvider` and set the Jodit configuration at runtime:
 
 ```php
 <?php
+// bootstrap/providers.php
+return [
+    App\Providers\AppServiceProvider::class,
+    App\Providers\AuthServiceProvider::class,
+    App\Providers\EventServiceProvider::class,
+    App\Providers\Filament\AdminPanelProvider::class,
+    ...
+    App\Providers\JoditEditorServiceProvider::class,
+];
+```
 
+```php
+<?php
+// app/Providers/JoditEditorServiceProvider.php
 namespace App\Providers;
 
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\ServiceProvider;
 
-class AppServiceProvider extends ServiceProvider
+class JoditEditorServiceProvider extends ServiceProvider
 {
-    public function boot(): void
+    private bool $configured = false;
+
+    public function boot(Vite $vite): void
     {
-        $this->configureJoditEditor();
-    }
+        // The callback is triggered before rendering jodit component or jodit filament field
+        View::composer([
+            'jodit::components.editor',
+            'jodit::filament.forms.components.jodit-editor',
+        ], function () use ($vite): void {
+            if ($this->configured) {
+                return;
+            }
 
-    private function configureJoditEditor(): void
-    {
-        $skLanguageUrl = app(Vite::class)->asset('resources/js/jodit/sk_sk.js');
-        $editorContentStylesheetUrl = app(Vite::class)->asset('resources/sass/editor-content.scss');
-        $visualBlocksPluginJsUrl = app(Vite::class)->asset(
-            'resources/js/jodit/plugins/visual-blocks/visual-blocks.js'
-        );
-        $customLayoutsPluginJsUrl = app(Vite::class)->asset(
-            'resources/js/jodit/plugins/custom-layouts/custom-layouts.js'
-        );
+            // Set iframe mode
+            config()->set('jodit.defaults.iframe', true);
+            // Set custom iframe css
+            config()->set('jodit.defaults.iframeCSSLinks', [
+                $vite->asset('resources/assets/scss/jodit-editor-content.scss'),
+            ]);
+            // Set custom plugin JS
+            config()->set('jodit.plugin_scripts', [
+                $vite->asset('resources/assets/js/jodit/plugins/visual-blocks/visual-blocks.js'),
+            ]);
 
-        // Enable iframe mode to isolate the editor content from application styles.
-        config()->set('jodit.defaults.iframe', true);
-
-        // Load the custom content stylesheet inside the editor iframe.
-        config()->set('jodit.defaults.iframeCSSLinks', [
-            $editorContentStylesheetUrl,
-        ]);
-
-        // Load the custom language before the editor is initialized.
-        config()->set('jodit.language_scripts', [
-            $skLanguageUrl,
-        ]);
-
-        // Load custom plugins before the editor is initialized.
-        config()->set('jodit.plugin_scripts', [
-            $visualBlocksPluginJsUrl,
-            $customLayoutsPluginJsUrl,
-        ]);
+            $this->configured = true;
+        });
     }
 }
 ```
 
-Make sure every path passed to `Vite::asset()` is included in your Vite build
+Make sure every path passed to `$vite->asset()` is included in your Vite build
 inputs, either directly or through an imported dependency. The example enables
 iframe mode to prevent conflicts between application styles (for example,
-Tailwind CSS and Bootstrap) and loads `editor-content.scss` inside the iframe.
-JavaScript language and plugin files belong in `language_scripts` and
-`plugin_scripts`; `iframeCSSLinks` must contain stylesheet URLs only.
+Tailwind CSS and Bootstrap) and loads custom `jodit-editor-content.scss` styles inside the iframe.
+
 
 ### Registering the connector under a custom route
 

@@ -1,3 +1,12 @@
+## v1.0.2
+
+### Added
+
+### Fixed
+
+### Changed
+- Update jodit to version 4.13.13
+
 ## v1.0.1
 
 ### Added

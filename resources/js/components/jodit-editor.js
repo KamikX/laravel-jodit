@@ -104,6 +104,7 @@ export default function joditEditor({
 
     if (fileBrowser && connectorUrl) {
       config.uploader = {
+        ...config.uploader,
         url: `${connectorUrl}?action=upload`,
         headers: { "X-CSRF-TOKEN": csrfToken },
         data: instanceData(),
@@ -134,6 +135,7 @@ export default function joditEditor({
       };
 
       config.filebrowser = {
+        ...config.filebrowser,
         isSuccess(response) {
           return Boolean(response.success);
         },
@@ -141,6 +143,7 @@ export default function joditEditor({
           return response.message || "";
         },
         ajax: {
+          ...config.filebrowser?.ajax,
           url: connectorUrl,
           headers: { "X-CSRF-TOKEN": csrfToken },
           data: instanceData(),
@@ -149,6 +152,7 @@ export default function joditEditor({
           },
         },
         uploader: {
+          ...config.filebrowser?.uploader,
           url: `${connectorUrl}?action=upload`,
           headers: { "X-CSRF-TOKEN": csrfToken },
           data: instanceData(),

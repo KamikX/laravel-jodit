@@ -356,6 +356,28 @@ class JoditEditorTest extends TestCase
         );
     }
 
+    public function test_blade_component_preserves_default_uploader_options(): void
+    {
+        config()->set('jodit.defaults.uploader.showTabInFileSelector', false);
+
+        $html = Blade::render(
+            <<<'BLADE'
+                <x-jodit::editor name="content" />
+                @stack('after-scripts')
+            BLADE
+            ,
+        );
+
+        $this->assertStringContainsString(
+            'cfg.uploader = Object.assign({}, cfg.uploader || {}, {',
+            $html,
+        );
+        $this->assertMatchesRegularExpression(
+            '/var DEFAULTS\s*= .*"showTabInFileSelector":false/s',
+            $html,
+        );
+    }
+
     public function test_filament_field_appends_extra_buttons_to_the_default_profile(): void
     {
         $defaultButtons = config('jodit.profiles.full');

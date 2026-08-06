@@ -45,11 +45,11 @@ class JoditConnectorBrowserTest extends TestCase
         );
 
         $this->assertMatchesRegularExpression(
-            '/cfg\.filebrowser\s*=\s*\{\s*isSuccess:\s*function.*?getMessage:\s*function.*?ajax:\s*\{/s',
+            '/cfg\.filebrowser\s*=\s*Object\.assign\(\{\},\s*cfg\.filebrowser \|\| \{\},\s*\{\s*isSuccess:\s*function.*?getMessage:\s*function.*?ajax:\s*Object\.assign\(/s',
             $html,
         );
         $this->assertMatchesRegularExpression(
-            '/ajax:\s*\{\s*url:.*?headers:.*?data:.*?prepareData:.*?\},\s*uploader:\s*\{.*?isSuccess:\s*function/s',
+            '/ajax:\s*Object\.assign\(.*?\{\s*url:.*?headers:.*?data:.*?prepareData:.*?\}\),\s*uploader:\s*Object\.assign\(.*?\{.*?isSuccess:\s*function/s',
             $html,
         );
         $this->assertStringContainsString('prepareData: function (data)', $html);
@@ -101,8 +101,8 @@ class JoditConnectorBrowserTest extends TestCase
         $response = $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'files',
-                'path'   => '/gallery/',
-                'type'   => 'images',
+                'path' => '/gallery/',
+                'type' => 'images',
             ]);
 
         $response->assertStatus(200)
@@ -162,7 +162,7 @@ class JoditConnectorBrowserTest extends TestCase
         $response = $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'folders',
-                'path'   => '/images/',
+                'path' => '/images/',
             ]);
 
         $response->assertStatus(200)
@@ -185,10 +185,10 @@ class JoditConnectorBrowserTest extends TestCase
 
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
-                'action'  => 'fileRename',
-                'name'    => 'old-name.jpg',
+                'action' => 'fileRename',
+                'name' => 'old-name.jpg',
                 'newname' => 'new-name.jpg',
-                'path'    => '/',
+                'path' => '/',
             ])
             ->assertStatus(200)
             ->assertJson(['success' => true]);
@@ -201,10 +201,10 @@ class JoditConnectorBrowserTest extends TestCase
     {
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
-                'action'  => 'fileRename',
-                'name'    => 'nonexistent.jpg',
+                'action' => 'fileRename',
+                'name' => 'nonexistent.jpg',
                 'newname' => 'other.jpg',
-                'path'    => '/',
+                'path' => '/',
             ])
             ->assertStatus(400)
             ->assertJson(['success' => false]);
@@ -216,10 +216,10 @@ class JoditConnectorBrowserTest extends TestCase
 
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
-                'action'  => 'folderRename',
-                'name'    => 'old-folder',
+                'action' => 'folderRename',
+                'name' => 'old-folder',
                 'newname' => 'new-folder',
-                'path'    => '/',
+                'path' => '/',
             ])
             ->assertStatus(200)
             ->assertJson(['success' => true]);
@@ -233,7 +233,7 @@ class JoditConnectorBrowserTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'rename',
-                'path'   => '/',
+                'path' => '/',
             ])
             ->assertStatus(400)
             ->assertJson(['success' => false]);
@@ -248,8 +248,8 @@ class JoditConnectorBrowserTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'folderCreate',
-                'name'   => 'New Folder',
-                'path'   => '/',
+                'name' => 'New Folder',
+                'path' => '/',
             ])
             ->assertStatus(200)
             ->assertJson(['success' => true]);
@@ -262,7 +262,7 @@ class JoditConnectorBrowserTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'create',
-                'path'   => '/',
+                'path' => '/',
             ])
             ->assertStatus(400)
             ->assertJson(['success' => false]);
@@ -280,8 +280,8 @@ class JoditConnectorBrowserTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'fileMove',
-                'from'   => '/file.jpg',
-                'path'   => '/archive/',
+                'from' => '/file.jpg',
+                'path' => '/archive/',
             ])
             ->assertStatus(200)
             ->assertJson(['success' => true]);
@@ -295,8 +295,8 @@ class JoditConnectorBrowserTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'fileMove',
-                'from'   => '/ghost.jpg',
-                'path'   => '/archive/',
+                'from' => '/ghost.jpg',
+                'path' => '/archive/',
             ])
             ->assertStatus(400)
             ->assertJson(['success' => false]);
@@ -310,10 +310,10 @@ class JoditConnectorBrowserTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'imageResize',
-                'name'   => 'photo.png',
+                'name' => 'photo.png',
                 'newname' => 'photo.png',
-                'path'   => '/',
-                'box'    => [
+                'path' => '/',
+                'box' => [
                     'w' => 40,
                     'h' => 40,
                 ],
@@ -336,11 +336,11 @@ class JoditConnectorBrowserTest extends TestCase
 
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
-                'action'  => 'imageResize',
-                'name'    => 'photo.png',
+                'action' => 'imageResize',
+                'name' => 'photo.png',
                 'newname' => 'resized-photo',
-                'path'    => '/gallery/',
-                'box'     => [
+                'path' => '/gallery/',
+                'box' => [
                     'w' => 40,
                     'h' => 40,
                 ],
@@ -372,10 +372,10 @@ class JoditConnectorBrowserTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'imageCrop',
-                'name'   => 'photo.png',
+                'name' => 'photo.png',
                 'newname' => 'photo.png',
-                'path'   => '/',
-                'box'    => [
+                'path' => '/',
+                'box' => [
                     'w' => 30,
                     'h' => 20,
                     'x' => 5,
@@ -400,11 +400,11 @@ class JoditConnectorBrowserTest extends TestCase
 
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
-                'action'  => 'imageCrop',
-                'name'    => 'photo.png',
+                'action' => 'imageCrop',
+                'name' => 'photo.png',
                 'newname' => 'cropped-photo',
-                'path'    => '/',
-                'box'     => [
+                'path' => '/',
+                'box' => [
                     'w' => 30,
                     'h' => 20,
                     'x' => 5,
@@ -439,7 +439,7 @@ class JoditConnectorBrowserTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
                 'action' => 'files',
-                'path'   => '../../../etc',
+                'path' => '../../../etc',
             ])
             ->assertStatus(400);
     }
@@ -448,7 +448,7 @@ class JoditConnectorBrowserTest extends TestCase
     {
         $this->actingAs($this->user)
             ->post(route('jodit.connector'), [
-                'action'    => 'files',
+                'action' => 'files',
                 'directory' => '../../sensitive',
             ])
             ->assertStatus(400);

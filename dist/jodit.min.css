@@ -4,3 +4,12 @@
   padding-right: calc(var(--jd-padding-default) * 2);
 }
 
+.jodit .jodit-tabs__wrapper {
+  .jodit-tab {
+    &.jodit-tab_empty {
+      min-width: unset;
+      min-height: unset;
+    }
+  }
+}
+

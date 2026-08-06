@@ -1,3 +1,12 @@
+## v1.0.3
+
+### Added
+
+### Fixed
+
+### Changed
+- Update jodit to version 4.13.15 see [changes](https://github.com/xdan/jodit/blob/main/CHANGELOG.md#41315)
+  
 ## v1.0.2
 
 ### Added

@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "ace-builds": "1.4.2",
-    "jodit": "4.13.13",
+    "jodit": "4.13.15",
     "js-beautify": "1.14.4"
   },
   "devDependencies": {

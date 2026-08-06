@@ -1,3 +1,14 @@
+## v1.0.4
+
+### Added
+- Add Jodit options presets support
+  
+### Fixed
+- Defaults config is not respected for whole filebrowser or uploader (e.g. uploader.showTabInFileSelector)
+
+### Changed
+- Update jodit to version 4.13.16 see [changes](https://github.com/xdan/jodit/blob/main/CHANGELOG.md#41316)
+  
 ## v1.0.3
 
 ### Added

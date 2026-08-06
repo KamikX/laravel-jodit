@@ -156,6 +156,8 @@ Import the optional field in your Filament resource or form schema:
 use KamikX\LaravelJodit\Filament\Forms\Components\JoditEditor;
 
 JoditEditor::make('content')
+    ->preset('article')
+    ->config(['spellcheck' => true])
     ->profile('simple')
     ->disk('public')
     ->basePath('uploads/sales')
@@ -216,6 +218,8 @@ temporarily for a legacy client that does not use the package components.
 | `placeholder` | string | `null` | Textarea placeholder |
 | `class` | string | `''` | Extra CSS classes on the textarea |
 | `height` | int\|string | config default (`auto`) | Editor height in pixels or `auto` |
+| `preset` | string | `default_preset` | Named reusable set of Jodit options from `jodit.presets` |
+| `config` | array | `[]` | Jodit options applied only to this editor instance |
 | `file-browser` | bool | `true` | Enable Jodit file browser / uploader |
 | `connector-url` | string | auto from config | Override the connector endpoint URL |
 | `disk` | string | config default | Laravel filesystem disk used by this editor |
@@ -261,7 +265,7 @@ Use `align` when you want a single alignment dropdown instead of separate `left`
 />
 ```
 
-Use the package's richer preset when you want the full toolbar profile:
+Use the package's richer toolbar profile when you want the full button set:
 
 ```blade
 <x-jodit::editor name="content" profile="full" />
@@ -363,6 +367,44 @@ JoditEditor::make('content')
 ---
 
 ## Configuration
+
+### Presets and per-editor options
+
+Keep toolbar button sets in `profiles`. Use `presets` for reusable Jodit
+options and `config` for options needed by only one editor:
+
+```php
+// config/jodit.php
+'default_preset' => null,
+
+'presets' => [
+    'article' => [
+        'minHeight' => 400,
+        'toolbarSticky' => true,
+    ],
+],
+```
+
+```blade
+<x-jodit::editor
+    name="content"
+    preset="article"
+    profile="simple"
+    :config="['spellcheck' => true]"
+/>
+```
+
+```php
+JoditEditor::make('content')
+    ->preset(fn (): string => 'article')
+    ->config(fn (): array => ['spellcheck' => true]);
+```
+
+Options are resolved as global `defaults`, selected preset, per-instance
+`config`, and finally explicit props or field methods such as `height()`.
+Nested maps are merged recursively; list values are replaced in full. An
+unknown preset falls back to the defaults and writes a warning to the Laravel
+log.
 
 ### Static configuration after publishing `config/jodit.php`
 ```php

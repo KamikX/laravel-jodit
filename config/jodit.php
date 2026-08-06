@@ -180,6 +180,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Editor Presets
+    |--------------------------------------------------------------------------
+    |
+    | Named sets of Jodit options that can be reused by Blade components and
+    | Filament fields. Options are merged in this order: defaults, preset,
+    | per-instance config, and finally explicit component/field settings.
+    | Nested maps are merged recursively while lists are replaced in full.
+    |
+    */
+
+    'default_preset' => null,
+
+    'presets' => [
+        // 'article' => [
+        //     'minHeight' => 400,
+        //     'toolbarSticky' => true,
+        // ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Atomic Editor Options
     |--------------------------------------------------------------------------
     |

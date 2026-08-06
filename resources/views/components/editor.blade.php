@@ -158,7 +158,7 @@
             var CONNECTOR = @json ($connectorUrl);
             var BUTTONS = @json ($resolvedButtons);
             var DEBOUNCE_MS = @json ($debounce);
-            var DEFAULTS = @json (config("jodit.defaults"));
+            var DEFAULTS = @json ($resolvedConfig);
             var ATOMIC_OPTIONS = @json (config("jodit.atomic_options", []));
             var DISABLE_PLUGINS = @json ($resolvedDisablePlugins);
             var READONLY = @json ($readonly);

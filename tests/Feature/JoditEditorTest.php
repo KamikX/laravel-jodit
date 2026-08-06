@@ -4,6 +4,7 @@ namespace KamikX\LaravelJodit\Tests\Feature;
 
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use KamikX\LaravelJodit\Filament\Forms\Components\JoditEditor;
 use KamikX\LaravelJodit\JoditServiceProvider;
@@ -248,6 +249,125 @@ class JoditEditorTest extends TestCase
         $this->assertSame(640, $field->getHeight());
         $this->assertSame('sk', $field->getLanguage());
         $this->assertSame('simple', $field->getProfile());
+    }
+
+    public function test_editor_presets_and_instance_config_merge_nested_maps_and_replace_lists(): void
+    {
+        config()->set('jodit.defaults', [
+            'height' => 200,
+            'uploader' => [
+                'insertImageAsBase64URI' => false,
+                'imagesExtensions' => ['jpg', 'png'],
+            ],
+        ]);
+        config()->set('jodit.presets.article', [
+            'height' => 300,
+            'minHeight' => 350,
+            'uploader' => [
+                'insertImageAsBase64URI' => true,
+            ],
+        ]);
+
+        $component = new Editor(
+            name: 'content',
+            preset: 'article',
+            config: [
+                'height' => 400,
+                'minHeight' => 450,
+                'uploader' => [
+                    'imagesExtensions' => ['webp'],
+                ],
+            ],
+        );
+
+        $this->assertSame(400, $component->resolvedHeight);
+        $this->assertSame(400, $component->resolvedMinimumHeight);
+        $this->assertSame([
+            'height' => 400,
+            'uploader' => [
+                'insertImageAsBase64URI' => true,
+                'imagesExtensions' => ['webp'],
+            ],
+            'minHeight' => 450,
+        ], $component->resolvedConfig);
+    }
+
+    public function test_preset_minimum_height_is_used_with_auto_height(): void
+    {
+        config()->set('jodit.presets.article', [
+            'height' => 'auto',
+            'minHeight' => 450,
+        ]);
+
+        $component = new Editor(name: 'content', preset: 'article');
+
+        $this->assertSame('auto', $component->resolvedHeight);
+        $this->assertSame(450, $component->resolvedMinimumHeight);
+    }
+
+    public function test_explicit_blade_props_override_instance_config(): void
+    {
+        $component = new Editor(
+            name: 'content',
+            height: 500,
+            buttons: ['source'],
+            language: 'sk',
+            config: [
+                'height' => 400,
+                'buttons' => ['bold'],
+                'language' => 'en',
+            ],
+        );
+
+        $this->assertSame(500, $component->resolvedHeight);
+        $this->assertSame(['source'], $component->resolvedButtons);
+        $this->assertSame('sk', $component->resolvedLanguage);
+    }
+
+    public function test_default_preset_is_used_when_no_instance_preset_is_selected(): void
+    {
+        config()->set('jodit.default_preset', 'article');
+        config()->set('jodit.presets.article', ['toolbarSticky' => false]);
+
+        $component = new Editor(name: 'content');
+
+        $this->assertFalse($component->resolvedConfig['toolbarSticky']);
+    }
+
+    public function test_filament_field_evaluates_preset_and_config_closures(): void
+    {
+        config()->set('jodit.presets.article', [
+            'height' => 400,
+            'toolbarSticky' => false,
+        ]);
+
+        $field = JoditEditor::make('content')
+            ->preset(fn (): string => 'article')
+            ->config(fn (): array => [
+                'height' => 450,
+                'spellcheck' => true,
+            ])
+            ->height(fn (): int => 500);
+
+        $this->assertSame('article', $field->getPreset());
+        $this->assertSame(500, $field->getHeight());
+        $this->assertSame(450, $field->getConfig()['height']);
+        $this->assertFalse($field->getConfig()['toolbarSticky']);
+        $this->assertTrue($field->getConfig()['spellcheck']);
+    }
+
+    public function test_unknown_preset_logs_a_warning_and_uses_defaults(): void
+    {
+        Log::spy();
+
+        $component = new Editor(name: 'content', preset: 'missing');
+
+        $this->assertSame(config('jodit.defaults'), $component->resolvedConfig);
+        Log::shouldHaveReceived('warning')
+            ->once()
+            ->with('Unknown Laravel Jodit preset; using editor defaults.', [
+                'preset' => 'missing',
+            ]);
     }
 
     public function test_filament_field_accepts_auto_height(): void

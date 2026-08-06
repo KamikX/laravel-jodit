@@ -6,6 +6,7 @@ use Closure;
 use Filament\Forms\Components\Concerns\CanBeReadOnly;
 use Filament\Forms\Components\Concerns\HasPlaceholder;
 use Filament\Forms\Components\Field;
+use KamikX\LaravelJodit\Support\JoditConfiguration;
 use LogicException;
 
 if (! class_exists(Field::class)) {
@@ -47,6 +48,10 @@ class JoditEditor extends Field
     protected string|Closure|null $language = null;
 
     protected string|Closure|null $profile = null;
+
+    protected string|Closure|null $preset = null;
+
+    protected array|Closure $configuration = [];
 
     public function buttons(string|array|Closure|null $buttons): static
     {
@@ -263,6 +268,33 @@ class JoditEditor extends Field
     public function getLanguage(): ?string
     {
         return $this->evaluate($this->language);
+    }
+
+    public function preset(string|Closure|null $preset): static
+    {
+        $this->preset = $preset;
+
+        return $this;
+    }
+
+    public function getPreset(): ?string
+    {
+        return $this->evaluate($this->preset);
+    }
+
+    public function config(array|Closure $config): static
+    {
+        $this->configuration = $config;
+
+        return $this;
+    }
+
+    public function getConfig(): array
+    {
+        return JoditConfiguration::resolve(
+            $this->getPreset(),
+            (array) $this->evaluate($this->configuration),
+        );
     }
 
     public function profile(string|Closure|null $profile): static

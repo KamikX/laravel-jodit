@@ -4,6 +4,7 @@ namespace KamikX\LaravelJodit\View\Components;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
+use KamikX\LaravelJodit\Support\JoditConfiguration;
 use KamikX\LaravelJodit\Support\StorageScope;
 
 class Editor extends Component
@@ -30,6 +31,8 @@ class Editor extends Component
 
     public readonly string $storageScope;
 
+    public readonly array $resolvedConfig;
+
     /**
      * @param  string  $name  textarea name attribute (required)
      * @param  string|null  $value  initial HTML content
@@ -46,6 +49,8 @@ class Editor extends Component
      * @param  int  $debounce  Livewire sync debounce in milliseconds
      * @param  string|array|null  $disablePlugins  plugins disabled only for this editor instance
      * @param  string|array|null  $extraButtons  toolbar buttons appended to the resolved buttons or profile
+     * @param  string|null  $preset  named option preset from config('jodit.presets')
+     * @param  array  $config  Jodit options applied only to this editor instance
      */
     public function __construct(
         public readonly string $name,
@@ -69,14 +74,17 @@ class Editor extends Component
         public readonly string|array|null $disablePlugins = null,
         public readonly string|array|null $extraButtons = null,
         public readonly ?string $basePath = null,
+        public readonly ?string $preset = null,
+        public readonly array $config = [],
     ) {
+        $this->resolvedConfig = JoditConfiguration::resolve($preset, $config);
         $this->editorId = $id ?? 'jodit_'.preg_replace('/[^a-z0-9]/i', '_', $name);
         $this->resolvedHeight = $height !== 0 && $height !== '0'
             ? $height
-            : config('jodit.defaults.height', 'auto');
+            : ($this->resolvedConfig['height'] ?? 'auto');
         $this->resolvedMinimumHeight = is_numeric($this->resolvedHeight) && (int) $this->resolvedHeight > 0
             ? (int) $this->resolvedHeight
-            : max((int) config('jodit.defaults.minHeight', 200), 1);
+            : max((int) ($this->resolvedConfig['minHeight'] ?? 200), 1);
         $this->resolvedButtons = array_merge(
             self::parseButtons($buttons, $profile),
             $extraButtons === null ? [] : self::parseList($extraButtons),
@@ -84,7 +92,8 @@ class Editor extends Component
         $this->resolvedDisablePlugins = $disablePlugins === null
             ? null
             : self::parseList($disablePlugins);
-        $this->resolvedLanguage = $language ?? config('jodit.language');
+        $this->resolvedLanguage = $language
+            ?? ($this->resolvedConfig['language'] ?? config('jodit.language'));
         $this->resolvedDisk = $disk;
         $this->resolvedDirectory = $directory;
         $this->resolvedBasePath = $basePath;

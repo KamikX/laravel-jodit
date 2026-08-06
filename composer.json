@@ -54,7 +54,10 @@
       "providers": [
         "KamikX\\LaravelJodit\\JoditServiceProvider"
       ]
-    }
+    },
+    "branch-alias": {
+      "dev-main": "1.x-dev"
+     }
   },
   "minimum-stability": "dev",
   "prefer-stable": true,
